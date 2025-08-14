@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: laser-mcp
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python hw2_main.py"
+    plan: free
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false

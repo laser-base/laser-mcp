@@ -1,0 +1,10 @@
+fastapi
+openai
+langchain
+langchain-community
+faiss-cpu
+uvicorn
+pypdf
+fastmcp
+python-dotenv
+tiktoken
