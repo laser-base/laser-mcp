@@ -100,6 +100,21 @@ laser-mcp/
 └── laser-measles.pdf      # Measles modeling documentation
 ```
 
+### 5. Register the servers with Claude
+
+Once the servers are running, add them to Claude Code's MCP configuration:
+
+```bash
+claude mcp add jenner-mcp --transport http "http://localhost:9765/mcp"
+claude mcp add jenner-measles-mcp --transport http "http://localhost:9766/mcp"
+```
+
+After registration, restart Claude Code. The following tools will be available in your session:
+- `mcp__jenner-mcp__search` / `mcp__jenner-mcp__generate_code`
+- `mcp__jenner-measles-mcp__search` / `mcp__jenner-measles-mcp__generate_code`
+
+If you used non-default ports, substitute accordingly (e.g. `http://localhost:8000/mcp`).
+
 ## Updating the Vectorstores
 
 If you add or replace a PDF, re-run ingestion and rebuild:
