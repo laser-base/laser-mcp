@@ -1,0 +1,207 @@
+.PHONY: help venv install setup ingest-core ingest-measles ingest-all \
+        build-core build-measles build-all \
+        run-core run-measles run-all \
+        stop-core stop-measles stop-all \
+        status logs-core logs-measles \
+        clean clean-all
+
+# Python and virtual environment settings
+PYTHON := python3.11
+VENV := venv
+VENV_BIN := $(VENV)/bin
+PIP := $(VENV_BIN)/pip
+PYTHON_VENV := $(VENV_BIN)/python
+
+# Port configuration (can be overridden: make run-core PORT_CORE=8000)
+PORT_CORE ?= 9765
+PORT_MEASLES ?= 9766
+
+# Default target - show help
+help:
+	@echo "LASER MCP Server Management"
+	@echo "============================"
+	@echo ""
+	@echo "Setup & Installation:"
+	@echo "  make venv          - Create virtual environment with $(PYTHON)"
+	@echo "  make install       - Install dependencies (requires venv)"
+	@echo "  make setup         - Complete setup (venv + install)"
+	@echo ""
+	@echo "Build Vectorstores:"
+	@echo "  make ingest-core    - Build core LASER vectorstore (laser.pdf -> vectorstore/)"
+	@echo "  make ingest-measles - Build measles vectorstore (laser-measles.pdf -> vectorstore_measles/)"
+	@echo "  make ingest-all     - Build both vectorstores"
+	@echo ""
+	@echo "Build Docker Images:"
+	@echo "  make build-core    - Build core LASER Docker image"
+	@echo "  make build-measles - Build measles Docker image"
+	@echo "  make build-all     - Build both images"
+	@echo ""
+	@echo "Run Servers (Docker daemons):"
+	@echo "  make run-core      - Start jenner-mcp daemon (default port: $(PORT_CORE))"
+	@echo "  make run-measles   - Start jenner-measles-mcp daemon (default port: $(PORT_MEASLES))"
+	@echo "  make run-all       - Start both daemons"
+	@echo ""
+	@echo "Stop Servers:"
+	@echo "  make stop-core     - Stop jenner-mcp container"
+	@echo "  make stop-measles  - Stop jenner-measles-mcp container"
+	@echo "  make stop-all      - Stop both containers"
+	@echo ""
+	@echo "Status & Logs:"
+	@echo "  make status        - Show running container status"
+	@echo "  make logs-core     - Tail logs for jenner-mcp"
+	@echo "  make logs-measles  - Tail logs for jenner-measles-mcp"
+	@echo ""
+	@echo "Port Configuration:"
+	@echo "  make run-core PORT_CORE=8000       - Override core port"
+	@echo "  make run-measles PORT_MEASLES=8001 - Override measles port"
+	@echo "  Or set in .env: PORT_CORE=9765, PORT_MEASLES=9766"
+	@echo ""
+	@echo "Cleanup:"
+	@echo "  make clean         - Remove vectorstore directories"
+	@echo "  make clean-all     - Remove vectorstores + venv"
+	@echo ""
+	@echo "Current Configuration:"
+	@echo "  jenner-mcp:         http://localhost:$(PORT_CORE) (core LASER)"
+	@echo "  jenner-measles-mcp: http://localhost:$(PORT_MEASLES) (measles-specific)"
+
+# Create virtual environment
+venv:
+	@echo "Creating virtual environment with $(PYTHON)..."
+	$(PYTHON) -m venv $(VENV)
+	@echo "Virtual environment created at $(VENV)/"
+	@echo "Upgrading pip..."
+	$(PIP) install --upgrade pip
+	@echo "Done! Run 'make install' to install dependencies."
+
+# Install dependencies
+install:
+	@if [ ! -d "$(VENV)" ]; then \
+		echo "Virtual environment not found. Run 'make venv' first."; \
+		exit 1; \
+	fi
+	@echo "Installing dependencies from requirements.txt..."
+	$(PIP) install -r requirements.txt
+	@echo "Dependencies installed successfully."
+
+# Combined setup
+setup: venv install
+	@echo ""
+	@echo "Setup complete! Next steps:"
+	@echo "  1. Ensure .env file contains: OPENAI_API_KEY=your_key_here"
+	@echo "  2. Run 'make ingest-all' to build vectorstores"
+	@echo "  3. Run 'make run-core' or 'make run-measles' to start servers"
+
+# Build core LASER vectorstore
+ingest-core:
+	@if [ ! -d "$(VENV)" ]; then \
+		echo "Virtual environment not found. Run 'make setup' first."; \
+		exit 1; \
+	fi
+	@echo "Building core LASER vectorstore (laser.pdf)..."
+	@if [ ! -f "laser.pdf" ]; then \
+		echo "ERROR: laser.pdf not found!"; \
+		exit 1; \
+	fi
+	$(PYTHON_VENV) ingest.py laser.pdf vectorstore
+	@echo "Core vectorstore built at vectorstore/"
+
+# Build measles vectorstore
+ingest-measles:
+	@if [ ! -d "$(VENV)" ]; then \
+		echo "Virtual environment not found. Run 'make setup' first."; \
+		exit 1; \
+	fi
+	@echo "Building measles LASER vectorstore (laser-measles.pdf)..."
+	@if [ ! -f "laser-measles.pdf" ]; then \
+		echo "ERROR: laser-measles.pdf not found!"; \
+		exit 1; \
+	fi
+	$(PYTHON_VENV) ingest.py laser-measles.pdf vectorstore_measles
+	@echo "Measles vectorstore built at vectorstore_measles/"
+
+# Build both vectorstores
+ingest-all: ingest-core ingest-measles
+	@echo ""
+	@echo "Both vectorstores built successfully!"
+
+# Build Docker images
+build-core:
+	@echo "Building core LASER Docker image..."
+	docker compose build laser-mcp
+	@echo "Core image built."
+
+build-measles:
+	@echo "Building measles Docker image..."
+	docker compose build laser-measles-mcp
+	@echo "Measles image built."
+
+build-all: build-core build-measles
+	@echo "Both images built."
+
+# Run MCP servers as Docker daemons
+_check-env:
+	@if [ ! -f ".env" ] || ! grep -q "OPENAI_API_KEY" .env; then \
+		echo "ERROR: .env file missing or OPENAI_API_KEY not set."; \
+		exit 1; \
+	fi
+
+run-core: _check-env
+	@if [ ! -d "vectorstore" ]; then \
+		echo "ERROR: vectorstore/ not found. Run 'make ingest-core' first."; \
+		exit 1; \
+	fi
+	@echo "Starting jenner-mcp daemon on port $(PORT_CORE)..."
+	PORT_CORE=$(PORT_CORE) docker compose up -d --build laser-mcp
+	@echo "jenner-mcp running. Logs: make logs-core"
+
+run-measles: _check-env
+	@if [ ! -d "vectorstore_measles" ]; then \
+		echo "ERROR: vectorstore_measles/ not found. Run 'make ingest-measles' first."; \
+		exit 1; \
+	fi
+	@echo "Starting jenner-measles-mcp daemon on port $(PORT_MEASLES)..."
+	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build laser-measles-mcp
+	@echo "jenner-measles-mcp running. Logs: make logs-measles"
+
+run-all: _check-env
+	@echo "Starting all MCP daemons..."
+	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build
+	@echo "All services running."
+
+# Stop containers
+stop-core:
+	@echo "Stopping jenner-mcp..."
+	docker compose stop laser-mcp
+	docker compose rm -f laser-mcp
+
+stop-measles:
+	@echo "Stopping jenner-measles-mcp..."
+	docker compose stop laser-measles-mcp
+	docker compose rm -f laser-measles-mcp
+
+stop-all:
+	@echo "Stopping all MCP services..."
+	docker compose down
+
+# Check daemon status
+status:
+	docker compose ps
+
+# Tail logs
+logs-core:
+	docker compose logs -f laser-mcp
+
+logs-measles:
+	docker compose logs -f laser-measles-mcp
+
+# Clean vectorstores
+clean:
+	@echo "Removing vectorstore directories..."
+	rm -rf vectorstore vectorstore_measles
+	@echo "Vectorstores removed."
+
+# Clean everything including venv
+clean-all: clean
+	@echo "Removing virtual environment..."
+	rm -rf $(VENV)
+	@echo "All cleaned up!"

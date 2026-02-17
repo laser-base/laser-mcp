@@ -3,7 +3,7 @@ load_dotenv()
 
 from fastmcp import FastMCP
 from fastapi import FastAPI
-from langchain.vectorstores import FAISS
+from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
 import openai
 import os
@@ -12,7 +12,7 @@ import os
 app = FastAPI()
 mcp = FastMCP.from_fastapi(
     app=app,
-    name="LASER MCP Server",
+    name="jenner-mcp",
     instructions="RAG-powered LASER modeling assistant. Use `search` to find info, and `generate_code` to write model code."
 )
 
@@ -44,5 +44,6 @@ def search(query: str) -> dict:
     return {"results": [doc.page_content for doc in docs]}
 
 if __name__ == "__main__":
-    #mcp.run(transport="streamable-http", port=8000)
-    mcp.run(transport="streamable-http", port=8000, host="0.0.0.0")
+    port = int(os.getenv("PORT_CORE", "9765"))
+    print(f"Starting jenner-mcp on port {port}...")
+    mcp.run(transport="http", port=port, host="0.0.0.0")

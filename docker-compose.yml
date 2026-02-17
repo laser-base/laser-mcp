@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  laser-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laser-mcp-test
+    ports:
+      - "${PORT_CORE:-9765}:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+    volumes:
+      - ./vectorstore:/app/vectorstore
+
+  laser-measles-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.measles
+    container_name: laser-measles-mcp
+    ports:
+      - "${PORT_MEASLES:-9766}:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+    volumes:
+      - ./vectorstore_measles:/app/vectorstore
