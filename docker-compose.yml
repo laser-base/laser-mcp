@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: laser-mcp-test
+    container_name: jenner-mcp
     ports:
       - "${PORT_CORE:-9765}:8000"
     env_file:
@@ -18,7 +18,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.measles
-    container_name: laser-measles-mcp
+    container_name: jenner-measles-mcp
     ports:
       - "${PORT_MEASLES:-9766}:8000"
     env_file:
