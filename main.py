@@ -44,6 +44,6 @@ def search(query: str) -> dict:
     return {"results": [doc.page_content for doc in docs]}
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT_CORE", "9765"))
+    port = 8000 # int(os.getenv("PORT_CORE", "9765"))
     print(f"Starting jenner-mcp on port {port}...")
-    mcp.run(transport="http", port=port, host="0.0.0.0")
+    mcp.run(transport="http", port=8000, host="0.0.0.0")
