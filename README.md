@@ -6,7 +6,7 @@ RAG-powered MCP (Model Context Protocol) servers for the [LASER](https://github.
 
 Two MCP servers are provided:
 
-| Server | Container | Port | Purpose |
+| Server | Container | Default Port | Purpose |
 |--------|-----------|------|---------|
 | `jenner-mcp` | `jenner-mcp` | 9765 | General LASER core documentation (`laser.pdf`) |
 | `jenner-measles-mcp` | `jenner-measles-mcp` | 9766 | Measles-specific documentation (`laser-measles.pdf`) |
@@ -57,6 +57,21 @@ make run-core
 make run-measles
 ```
 
+### 5. Register the servers with Claude
+
+Once the servers are running, add them to Claude Code's MCP configuration:
+
+```bash
+claude mcp add jenner-mcp --transport http "http://localhost:9765/mcp"
+claude mcp add jenner-measles-mcp --transport http "http://localhost:9766/mcp"
+```
+
+After registration, restart Claude Code. The following tools will be available in your session:
+- `mcp__jenner-mcp__search` / `mcp__jenner-mcp__generate_code`
+- `mcp__jenner-measles-mcp__search` / `mcp__jenner-measles-mcp__generate_code`
+
+> **Note:** If ports 9765/9766 are unavailable, you can override them with `PORT_CORE` and `PORT_MEASLES` (e.g. `make run-core PORT_CORE=8080`) and update the URLs above accordingly.
+
 ## Common Commands
 
 ```bash
@@ -69,17 +84,6 @@ make stop-measles      # stop jenner-measles-mcp only
 ```
 
 Run `make help` for the full reference.
-
-## Port Configuration
-
-Default ports are 9765 (core) and 9766 (measles). Override at runtime:
-
-```bash
-make run-core PORT_CORE=8000
-make run-measles PORT_MEASLES=8001
-```
-
-Or set `PORT_CORE` and `PORT_MEASLES` in your `.env` file.
 
 ## Project Structure
 
@@ -99,21 +103,6 @@ laser-mcp/
 ├── laser.pdf              # LASER core documentation
 └── laser-measles.pdf      # Measles modeling documentation
 ```
-
-### 5. Register the servers with Claude
-
-Once the servers are running, add them to Claude Code's MCP configuration:
-
-```bash
-claude mcp add jenner-mcp --transport http "http://localhost:9765/mcp"
-claude mcp add jenner-measles-mcp --transport http "http://localhost:9766/mcp"
-```
-
-After registration, restart Claude Code. The following tools will be available in your session:
-- `mcp__jenner-mcp__search` / `mcp__jenner-mcp__generate_code`
-- `mcp__jenner-measles-mcp__search` / `mcp__jenner-measles-mcp__generate_code`
-
-If you used non-default ports, substitute accordingly (e.g. `http://localhost:8000/mcp`).
 
 ## Updating the Vectorstores
 
