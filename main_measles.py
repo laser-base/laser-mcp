@@ -7,6 +7,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
 import openai
 import os
+import textwrap
 
 # Create FastAPI app and MCP server from it
 app = FastAPI()
@@ -26,9 +27,9 @@ def generate_code(prompt: str) -> dict:
     openai.api_key = os.getenv("OPENAI_API_KEY")
     client = openai.OpenAI()
 
-    system_prompt = """
+    system_prompt = textwrap.dedent("""
     You are a laser-measles modeling assistant. Use the documentation context below to write clean, correct, working Python code. All imports, class names, method signatures, and usage patterns must come from the documentation context provided — do not invent or assume API details that are not shown there. Use laser-measles architecture, API, design patterns, classes and functions wherever possible.
-    """
+    """).strip()
 
     completion = client.chat.completions.create(
         model="gpt-4o",
