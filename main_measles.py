@@ -13,24 +13,28 @@ app = FastAPI()
 mcp = FastMCP.from_fastapi(
     app=app,
     name="jenner-measles-mcp",
-    instructions="RAG-powered LASER measles modeling assistant. Use `search` to find measles-specific modeling info, and `generate_code` to write measles model code using laser_core."
+    instructions="RAG-powered LASER measles modeling assistant. Use `search` to find measles-specific modeling info, and `generate_code` to write measles model code using laser-measles."
 )
 
 @mcp.tool
 def generate_code(prompt: str) -> dict:
     """Generate Python measles model code based on retrieved context from laser-measles documentation."""
     db = FAISS.load_local("vectorstore_measles", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
-    docs = db.similarity_search(prompt, k=5)
+    docs = db.similarity_search(prompt, k=8)
     context = "\n\n".join(doc.page_content for doc in docs)
 
     openai.api_key = os.getenv("OPENAI_API_KEY")
     client = openai.OpenAI()
 
+    system_prompt = """
+    You are a laser-measles modeling assistant. Use the documentation context below to write clean, correct, working Python code. All imports, class names, method signatures, and usage patterns must come from the documentation context provided — do not invent or assume API details that are not shown there. Use laser-measles architecture, API, design patterns, classes and functions wherever possible.
+    """
+
     completion = client.chat.completions.create(
         model="gpt-4o",
         messages=[
-            {"role": "system", "content": "You are a LASER measles modeling assistant. Use the context below to write clean, modular Python code using the laser_core library. Use LASER design patterns including LaserFrames, Components, and PropertySets. Focus on measles-specific features like SEIR compartments, age structure, vaccination, and maternal immunity where appropriate."},
-            {"role": "user", "content": f"Context:\n{context}\n\nPrompt: {prompt}"}
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Documentation context:\n{context}\n\nCode generation request: {prompt}"}
         ]
     )
 

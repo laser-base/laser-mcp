@@ -23,13 +23,7 @@ Each server exposes two tools:
 
 ## Setup
 
-### 1. Create the virtual environment and install dependencies
-
-```bash
-make setup
-```
-
-### 2. Configure your API key
+### 1. Configure your API key
 
 Create a `.env` file in the project root:
 
@@ -37,9 +31,9 @@ Create a `.env` file in the project root:
 OPENAI_API_KEY=sk-...
 ```
 
-### 3. Build the vectorstores
+### 2. Build the vectorstores
 
-The vectorstores index the PDFs for semantic search. You need `laser.pdf` and/or `laser-measles.pdf` in the project root.
+The ingest step runs entirely in Docker — no local virtual environment needed. You need `laser.pdf` and/or `laser-measles.pdf` in the project root.
 
 ```bash
 make ingest-all        # build both vectorstores
@@ -47,6 +41,8 @@ make ingest-all        # build both vectorstores
 make ingest-core       # laser.pdf -> vectorstore/
 make ingest-measles    # laser-measles.pdf -> vectorstore_measles/
 ```
+
+This builds a `laser-ingest` Docker image from `Dockerfile.ingest` (which installs all dependencies from `requirements.txt`) and runs ingestion inside that container, writing the FAISS index files to the local output directory.
 
 ### 4. Start the servers
 
@@ -94,6 +90,7 @@ laser-mcp/
 ├── ingest.py              # vectorstore ingestion script
 ├── Dockerfile             # core server image
 ├── Dockerfile.measles     # measles server image
+├── Dockerfile.ingest      # ingest-only image (installs deps, runs ingest.py)
 ├── docker-compose.yml     # service definitions
 ├── Makefile               # all build/run/stop targets
 ├── requirements.txt       # Python dependencies
