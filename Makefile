@@ -3,7 +3,7 @@
         run-core run-measles run-all \
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
-        clean clean-all
+        clean clean-all _build-ingest-image
 
 # Python and virtual environment settings
 PYTHON := python3.11
