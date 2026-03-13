@@ -44,7 +44,7 @@ make ingest-measles    # laser-measles.pdf -> vectorstore_measles/
 
 This builds a `laser-ingest` Docker image from `Dockerfile.ingest` (which installs all dependencies from `requirements.txt`) and runs ingestion inside that container, writing the FAISS index files to the local output directory.
 
-### 4. Start the servers
+### 3. Start the servers
 
 ```bash
 make run-all           # start both servers as Docker daemons
@@ -53,7 +53,7 @@ make run-core
 make run-measles
 ```
 
-### 5. Register the servers with Claude
+### 4. Register the servers with Claude
 
 Once the servers are running, add them to Claude Code's MCP configuration:
 
