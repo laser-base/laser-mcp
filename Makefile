@@ -104,6 +104,7 @@ ingest-core: _build-ingest-image
 		exit 1; \
 	fi
 	docker run --rm \
+		--env-file .env \
 		-v "$(PWD)/laser.pdf:/app/laser.pdf:ro" \
 		-v "$(PWD)/vectorstore:/app/vectorstore" \
 		laser-ingest python ingest.py laser.pdf vectorstore
@@ -117,6 +118,7 @@ ingest-measles: _build-ingest-image
 		exit 1; \
 	fi
 	docker run --rm \
+		--env-file .env \
 		-v "$(PWD)/laser-measles.pdf:/app/laser-measles.pdf:ro" \
 		-v "$(PWD)/vectorstore_measles:/app/vectorstore_measles" \
 		laser-ingest python ingest.py laser-measles.pdf vectorstore_measles
