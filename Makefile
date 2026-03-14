@@ -3,7 +3,7 @@
         run-core run-measles run-all \
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
-        clean clean-all
+        clean clean-all _build-ingest-image
 
 # Python and virtual environment settings
 PYTHON := python3.11
@@ -22,11 +22,11 @@ help:
 	@echo "============================"
 	@echo ""
 	@echo "Setup & Installation:"
-	@echo "  make venv          - Create virtual environment with $(PYTHON)"
-	@echo "  make install       - Install dependencies (requires venv)"
-	@echo "  make setup         - Complete setup (venv + install)"
+	@echo "  make venv          - Create local virtual environment with $(PYTHON) (optional, for local dev only)"
+	@echo "  make install       - Install dependencies into venv (optional, for local dev only)"
+	@echo "  make setup         - Complete local setup: venv + install (optional, for local dev only)"
 	@echo ""
-	@echo "Build Vectorstores:"
+	@echo "Build Vectorstores (runs in Docker - no local venv required):"
 	@echo "  make ingest-core    - Build core LASER vectorstore (laser.pdf -> vectorstore/)"
 	@echo "  make ingest-measles - Build measles vectorstore (laser-measles.pdf -> vectorstore_measles/)"
 	@echo "  make ingest-all     - Build both vectorstores"
@@ -91,32 +91,37 @@ setup: venv install
 	@echo "  2. Run 'make ingest-all' to build vectorstores"
 	@echo "  3. Run 'make run-core' or 'make run-measles' to start servers"
 
+# Build ingest Docker image (shared for both ingest targets)
+_build-ingest-image:
+	@echo "Building ingest Docker image..."
+	docker build -f Dockerfile.ingest -t laser-ingest .
+
 # Build core LASER vectorstore
-ingest-core:
-	@if [ ! -d "$(VENV)" ]; then \
-		echo "Virtual environment not found. Run 'make setup' first."; \
-		exit 1; \
-	fi
+ingest-core: _build-ingest-image
 	@echo "Building core LASER vectorstore (laser.pdf)..."
 	@if [ ! -f "laser.pdf" ]; then \
 		echo "ERROR: laser.pdf not found!"; \
 		exit 1; \
 	fi
-	$(PYTHON_VENV) ingest.py laser.pdf vectorstore
+	docker run --rm \
+		--env-file .env \
+		-v "$(PWD)/laser.pdf:/app/laser.pdf:ro" \
+		-v "$(PWD)/vectorstore:/app/vectorstore" \
+		laser-ingest python ingest.py laser.pdf vectorstore
 	@echo "Core vectorstore built at vectorstore/"
 
 # Build measles vectorstore
-ingest-measles:
-	@if [ ! -d "$(VENV)" ]; then \
-		echo "Virtual environment not found. Run 'make setup' first."; \
-		exit 1; \
-	fi
+ingest-measles: _build-ingest-image
 	@echo "Building measles LASER vectorstore (laser-measles.pdf)..."
 	@if [ ! -f "laser-measles.pdf" ]; then \
 		echo "ERROR: laser-measles.pdf not found!"; \
 		exit 1; \
 	fi
-	$(PYTHON_VENV) ingest.py laser-measles.pdf vectorstore_measles
+	docker run --rm \
+		--env-file .env \
+		-v "$(PWD)/laser-measles.pdf:/app/laser-measles.pdf:ro" \
+		-v "$(PWD)/vectorstore_measles:/app/vectorstore_measles" \
+		laser-ingest python ingest.py laser-measles.pdf vectorstore_measles
 	@echo "Measles vectorstore built at vectorstore_measles/"
 
 # Build both vectorstores

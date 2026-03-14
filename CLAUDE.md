@@ -1,9 +1,9 @@
 # LASER MCP Project - Context & Status
 
-**Last Updated**: 2026-02-13 (09:45 AM)
+**Last Updated**: 2026-02-18
 **Project**: LASER MCP Server with RAG-powered Modeling Assistant
 **Current Status**: ✅ MCP Connected and Operational
-**Latest Model**: ✅ Spatial Measles Model with Interventions Complete
+**Latest Work**: ✅ 4-Checkpoint ABM Measles Model Series Complete
 
 ## 🚨 ACTIVE SESSION STATUS
 
@@ -168,11 +168,11 @@ docker ps | grep laser-mcp-test  # verify it's running
 ```
 
 ### Update Vector Store
-If you add new PDFs:
-1. Edit `ingest.py` to include new PDF in the list
-2. Run: `source venv/bin/activate && python ingest.py`
-3. Copy to container: `docker cp vectorstore laser-mcp-test:/app/`
-4. Restart: `docker restart laser-mcp-test`
+Ingest runs in Docker — no local venv needed. If you add or update a PDF:
+1. Run: `make ingest-measles` or `make ingest-core` (or `make ingest-all`)
+2. Then restart the server: `make run-measles` (or `make run-core`)
+
+The `run-*` targets rebuild the Docker images, picking up the updated vectorstore automatically.
 
 ## Measles Model Details
 
