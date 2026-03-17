@@ -10,6 +10,9 @@ from fastapi import FastAPI
 
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
+import openai
+import os
+import textwrap
 
 from openai import OpenAI
 
@@ -117,6 +120,7 @@ def generate_code(prompt: str) -> dict:
 
     system_prompt = textwrap.dedent("""
     You are an expert LASER measles modeling assistant.
+
 
     Your job is to write correct Python code using the laser-measles
     modeling framework.
