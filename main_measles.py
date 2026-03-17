@@ -80,19 +80,41 @@ mcp = FastMCP.from_fastapi(
 # Retrieval helper
 # -------------------------
 
-def retrieve_context(query: str, k: int = 8) -> str:
-    """
-    Retrieve relevant documentation chunks using MMR
-    for diversity and reduced duplication.
-    """
+# Anchor queries that reliably retrieve foundational code chunks regardless of
+# the user's phrasing. These cover scenario construction, ABM assembly, and the
+# hello-world tutorial — always useful context for any code generation request.
+_ANCHOR_QUERIES = [
+    "ABMModel single patch scenario polars DataFrame pop mcv1 lat lon id",
+    "from laser.measles.abm import ABMModel ABMParams model.run InfectionSeedingProcess InfectionProcess",
+    "NoBirthsProcess InfectionSeedingProcess InfectionProcess StateTracker model.components hello world",
+]
 
-    docs = db.max_marginal_relevance_search(
-        query,
-        k=k,
-        fetch_k=20
-    )
 
-    return "\n\n".join(doc.page_content for doc in docs)
+def retrieve_context(query: str, k: int = 4) -> str:
+    """
+    Retrieval in two parts:
+    1. Anchor pass: fixed queries that always pull foundational code chunks
+       (scenario schema, ABM assembly pattern, hello-world tutorial).
+    2. Semantic pass: the user's actual query to capture request-specific context.
+    Results are merged and deduplicated.
+    """
+    seen = set()
+    merged = []
+
+    # 1) Anchor pass — k=3 each so we get the top chunk per anchor
+    for anchor in _ANCHOR_QUERIES:
+        for doc in db.similarity_search(anchor, k=3):
+            if doc.page_content not in seen:
+                seen.add(doc.page_content)
+                merged.append(doc.page_content)
+
+    # 2) Semantic pass — user's query for request-specific context
+    for doc in db.similarity_search(query, k=k):
+        if doc.page_content not in seen:
+            seen.add(doc.page_content)
+            merged.append(doc.page_content)
+
+    return "\n\n".join(merged)
 
 
 # -------------------------
@@ -125,6 +147,47 @@ def version_info() -> dict:
 def generate_code(prompt: str) -> dict:
     """
     Generate Python measles model code using laser-measles documentation.
+    """
+
+    context = retrieve_context(prompt)
+    context_chunks = context.count("\n\n") + 1
+
+    response = client.chat.completions.create(
+        model=GENERATION_MODEL,
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You are a LASER measles modeling assistant. "
+                    "Use the documentation context provided to write clean, complete, runnable Python scripts "
+                    "using the laser-measles library. "
+                    "Always import the package as `laser.measles` using dot notation — "
+                    "never use `laser_measles` with an underscore. "
+                    "Follow the patterns shown in the documentation examples and tutorials."
+                ),
+            },
+            {
+                "role": "user",
+                "content": f"Documentation context:\n\n{context}\n\nRequest:\n{prompt}",
+            },
+        ],
+    )
+
+    code = response.choices[0].message.content.strip()
+
+    return {
+        "code": code,
+        "server_name": SERVER_NAME,
+        "server_version": SERVER_VERSION,
+        "generation_model": GENERATION_MODEL,
+        "context_chunks_retrieved": context_chunks,
+    }
+
+
+def generate_code_strict(prompt: str) -> dict:
+    """
+    Parked: two-pass strict-rules version of generate_code.
+    Kept for reference — produces over-cautious refusal-style output when retrieval is incomplete.
     """
 
     context = retrieve_context(prompt)
@@ -166,8 +229,6 @@ User request:
 {prompt}
 """
 
-    # -------- First pass: code generation --------
-
     response = client.chat.completions.create(
         model=GENERATION_MODEL,
         messages=[
@@ -178,8 +239,6 @@ User request:
 
     code = response.choices[0].message.content.strip()
 
-    # -------- Second pass: self-check --------
-
     review_prompt = f"""
 Check the following Python code.
 
@@ -187,6 +246,8 @@ Verify that:
 - All APIs exist in the documentation context.
 - No hallucinated classes or parameters appear.
 - Imports are correct.
+- CRITICAL: The package is ALWAYS imported as `laser.measles` (dot notation).
+If `laser_measles` (underscore) appears anywhere, replace it with `laser.measles`.
 
 If problems exist, fix them.
 
