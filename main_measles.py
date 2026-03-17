@@ -1,48 +1,234 @@
 from dotenv import load_dotenv
 load_dotenv()
 
+import json
+import os
+import textwrap
+
 from fastmcp import FastMCP
 from fastapi import FastAPI
+
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
-import openai
-import os
 
-# Create FastAPI app and MCP server from it
+from openai import OpenAI
+
+# -------------------------
+# Server identity / traceability
+# -------------------------
+
+SERVER_NAME = "jenner-measles-mcp"
+SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
+GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-5")
+REVIEW_MODEL = os.environ.get("REVIEW_MODEL", "gpt-4o")
+VECTORSTORE_DIR = "vectorstore_measles"
+
+# Load ingest metadata if present (written by ingest.py)
+_metadata_path = os.path.join(VECTORSTORE_DIR, "ingest_metadata.json")
+try:
+    with open(_metadata_path) as _f:
+        INGEST_METADATA = json.load(_f)
+except FileNotFoundError:
+    INGEST_METADATA = {}
+
+# -------------------------
+# Initialize services
+# -------------------------
+
+client = OpenAI()
+
+# Load embeddings and vectorstore ONCE
+embeddings = OpenAIEmbeddings()
+db = FAISS.load_local(
+    VECTORSTORE_DIR,
+    embeddings,
+    allow_dangerous_deserialization=True
+)
+
+# -------------------------
+# MCP + FastAPI
+# -------------------------
+
 app = FastAPI()
+
 mcp = FastMCP.from_fastapi(
     app=app,
     name="jenner-measles-mcp",
-    instructions="RAG-powered LASER measles modeling assistant. Use `search` to find measles-specific modeling info, and `generate_code` to write measles model code using laser_core."
+    instructions=(
+        "RAG-powered LASER measles modeling assistant. "
+        "Use `search` to find measles modeling documentation. "
+        "Use `generate_code` to create Python LASER measles models."
+    )
 )
+
+# -------------------------
+# Retrieval helper
+# -------------------------
+
+def retrieve_context(query: str, k: int = 8) -> str:
+    """
+    Retrieve relevant documentation chunks using MMR
+    for diversity and reduced duplication.
+    """
+
+    docs = db.max_marginal_relevance_search(
+        query,
+        k=k,
+        fetch_k=20
+    )
+
+    return "\n\n".join(doc.page_content for doc in docs)
+
+
+# -------------------------
+# VERSION / TRACEABILITY TOOL
+# -------------------------
+
+@mcp.tool
+def version_info() -> dict:
+    """
+    Return version and provenance information about this MCP server instance.
+    Use this to identify which server you are talking to, which models it uses,
+    and what documentation was indexed into its vectorstore.
+    """
+    return {
+        "server_name": SERVER_NAME,
+        "server_version": SERVER_VERSION,
+        "generation_model": GENERATION_MODEL,
+        "review_model": REVIEW_MODEL,
+        "vectorstore_dir": VECTORSTORE_DIR,
+        "vectorstore_chunk_count": db.index.ntotal,
+        "ingest_metadata": INGEST_METADATA,
+    }
+
+
+# -------------------------
+# CODE GENERATION TOOL
+# -------------------------
 
 @mcp.tool
 def generate_code(prompt: str) -> dict:
-    """Generate Python measles model code based on retrieved context from laser-measles documentation."""
-    db = FAISS.load_local("vectorstore_measles", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
-    docs = db.similarity_search(prompt, k=5)
-    context = "\n\n".join(doc.page_content for doc in docs)
+    """
+    Generate Python measles model code using laser-measles documentation.
+    """
 
-    openai.api_key = os.getenv("OPENAI_API_KEY")
-    client = openai.OpenAI()
+    context = retrieve_context(prompt)
+    context_chunks = context.count("\n\n") + 1
 
-    completion = client.chat.completions.create(
-        model="gpt-4o",
+    system_prompt = textwrap.dedent("""
+    You are an expert LASER measles modeling assistant.
+
+    Your job is to write correct Python code using the laser-measles
+    modeling framework.
+
+    STRICT RULES:
+
+    1. Only use APIs, classes, and functions appearing in the documentation context.
+    2. Do not invent methods or parameters.
+    3. Prefer complete working scripts.
+    4. Follow typical LASER modeling structure.
+    5. Include necessary imports.
+    6. If documentation is insufficient, explain what is missing.
+    7. CRITICAL: The package is ALWAYS imported as `laser.measles` (dot notation).
+       NEVER write `laser_measles` (underscore). There is no such package.
+
+    INTERNAL WORKFLOW:
+
+    Step 1: Reason about the modeling approach.
+    Step 2: Determine the correct classes and APIs.
+    Step 3: Write the final Python script.
+
+    Only output the final Python code.
+    """)
+
+    user_prompt = f"""
+Documentation context:
+
+{context}
+
+User request:
+{prompt}
+"""
+
+    # -------- First pass: code generation --------
+
+    response = client.chat.completions.create(
+        model=GENERATION_MODEL,
         messages=[
-            {"role": "system", "content": "You are a LASER measles modeling assistant. Use the context below to write clean, modular Python code using the laser_core library. Use LASER design patterns including LaserFrames, Components, and PropertySets. Focus on measles-specific features like SEIR compartments, age structure, vaccination, and maternal immunity where appropriate."},
-            {"role": "user", "content": f"Context:\n{context}\n\nPrompt: {prompt}"}
-        ]
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
     )
 
-    return {"code": completion.choices[0].message.content}
+    code = response.choices[0].message.content.strip()
+
+    # -------- Second pass: self-check --------
+
+    review_prompt = f"""
+Check the following Python code.
+
+Verify that:
+- All APIs exist in the documentation context.
+- No hallucinated classes or parameters appear.
+- Imports are correct.
+
+If problems exist, fix them.
+
+Return ONLY corrected Python code.
+
+Documentation context:
+{context}
+
+Code:
+{code}
+"""
+
+    review = client.chat.completions.create(
+        model=REVIEW_MODEL,
+        temperature=0,
+        messages=[
+            {"role": "system", "content": "You are a strict code reviewer."},
+            {"role": "user", "content": review_prompt},
+        ],
+    )
+
+    final_code = review.choices[0].message.content.strip()
+
+    return {
+        "code": final_code,
+        "server_name": SERVER_NAME,
+        "server_version": SERVER_VERSION,
+        "generation_model": GENERATION_MODEL,
+        "review_model": REVIEW_MODEL,
+        "context_chunks_retrieved": context_chunks,
+    }
+
+
+# -------------------------
+# SEARCH TOOL
+# -------------------------
 
 @mcp.tool
 def search(query: str) -> dict:
-    """Search measles-specific LASER documentation for a given query."""
-    db = FAISS.load_local("vectorstore_measles", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
+    """
+    Search measles-specific LASER documentation.
+    """
+
     docs = db.similarity_search(query, k=5)
-    return {"results": [doc.page_content for doc in docs]}
+
+    return {
+        "results": [doc.page_content for doc in docs]
+    }
+
+
+# -------------------------
+# Server start
+# -------------------------
 
 if __name__ == "__main__":
     print("Starting jenner-measles-mcp on port 8000...")
-    mcp.run(transport="http", port=8000, host="0.0.0.0")
+    mcp.run(
+        transport="http",
+        port=8000,
+        host="0.0.0.0"
+    )

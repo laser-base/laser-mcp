@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# promote.sh — promote a validated beta image tag to the prod deployment
+#
+# Usage:
+#   ./promote.sh <image-tag>
+#
+# Example:
+#   ./promote.sh v1.2.3
+#
+# What it does:
+#   1. Sets the image on jenner-measles-mcp-prod to the given tag
+#   2. Waits for the rollout to complete (zero-downtime rolling update)
+#   3. Prints the current image running in prod for confirmation
+#
+# Rollback (if something goes wrong after promotion):
+#   kubectl rollout undo deployment/jenner-measles-mcp-prod -n laser-ai
+
+set -euo pipefail
+
+NAMESPACE="laser-ai"
+REGISTRY="idm-docker-staging.packages.idmod.org"
+IMAGE_NAME="jenner-measles-mcp"
+PROD_DEPLOYMENT="jenner-measles-mcp-prod"
+BETA_DEPLOYMENT="jenner-measles-mcp-beta"
+KUBECONFIG_PATH="${KUBECONFIG:-$(dirname "$0")/kube.conf}"
+
+TAG="${1:-}"
+if [[ -z "$TAG" ]]; then
+  echo "Usage: $0 <image-tag>"
+  echo "Example: $0 v1.2.3"
+  exit 1
+fi
+
+FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}:${TAG}"
+CONTAINER_NAME="${PROD_DEPLOYMENT}"   # container name inside the pod spec
+
+echo "==> Checking beta is running the same tag..."
+BETA_IMAGE=$(KUBECONFIG="$KUBECONFIG_PATH" kubectl get deployment "$BETA_DEPLOYMENT" \
+  -n "$NAMESPACE" \
+  -o jsonpath='{.spec.template.spec.containers[0].image}')
+echo "    Beta image : $BETA_IMAGE"
+echo "    Promoting  : $FULL_IMAGE"
+
+if [[ "$BETA_IMAGE" != "$FULL_IMAGE" ]]; then
+  echo ""
+  echo "WARNING: beta is running '$BETA_IMAGE', not '$FULL_IMAGE'."
+  echo "         Continue anyway? [y/N]"
+  read -r answer
+  if [[ "$answer" != "y" && "$answer" != "Y" ]]; then
+    echo "Aborted."
+    exit 1
+  fi
+fi
+
+echo ""
+echo "==> Promoting $FULL_IMAGE to prod..."
+KUBECONFIG="$KUBECONFIG_PATH" kubectl set image \
+  deployment/"$PROD_DEPLOYMENT" \
+  "${CONTAINER_NAME}=${FULL_IMAGE}" \
+  -n "$NAMESPACE"
+
+echo "==> Waiting for rollout to complete..."
+KUBECONFIG="$KUBECONFIG_PATH" kubectl rollout status \
+  deployment/"$PROD_DEPLOYMENT" \
+  -n "$NAMESPACE" \
+  --timeout=120s
+
+echo ""
+echo "==> Prod deployment now running:"
+KUBECONFIG="$KUBECONFIG_PATH" kubectl get deployment "$PROD_DEPLOYMENT" \
+  -n "$NAMESPACE" \
+  -o jsonpath='    {.spec.template.spec.containers[0].image}{"\n"}'
+
+echo ""
+echo "Done. To rollback: kubectl rollout undo deployment/$PROD_DEPLOYMENT -n $NAMESPACE"

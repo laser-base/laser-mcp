@@ -1,0 +1,278 @@
+# jenner-two-services.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: laser-ai
+---
+# Secrets: create with kubectl for sensitive values. This is a placeholder so the manifest applies if you already create the secret.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenner-secrets
+  namespace: laser-ai
+type: Opaque
+stringData:
+  # Replace with kubectl create secret if you don't want this in yaml
+  # OPENAI_API_KEY: "REPLACE_ME"
+  DUMMY: "replace-me"
+---
+# Deployment: jenner-mcp (former laser-mcp)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenner-mcp
+  namespace: laser-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jenner-mcp
+  template:
+    metadata:
+      labels:
+        app: jenner-mcp
+    spec:
+      imagePullSecrets:
+        - name: artifactory-login
+      containers:
+        - name: jenner-mcp
+          image: idm-docker-staging.packages.idmod.org/jenner-mcp:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: jenner-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Service for jenner-mcp
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenner-mcp-svc
+  namespace: laser-ai
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  selector:
+    app: jenner-mcp
+---
+# Deployment: jenner-measles-mcp (original — keep until users migrated to -prod)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenner-measles-mcp
+  namespace: laser-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jenner-measles-mcp
+  template:
+    metadata:
+      labels:
+        app: jenner-measles-mcp
+    spec:
+      imagePullSecrets:
+        - name: artifactory-login
+      containers:
+        - name: jenner-measles-mcp
+          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: jenner-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Service for jenner-measles-mcp (original/legacy)
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenner-measles-mcp-svc
+  namespace: laser-ai
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  selector:
+    app: jenner-measles-mcp
+---
+# =============================================================================
+# jenner-measles-mcp  —  PROD + BETA deployment pattern
+#
+# Workflow:
+#   1. Build & push a new image tag (e.g. v1.2.3)
+#   2. Roll out to beta:
+#        kubectl set image deployment/jenner-measles-mcp-beta \
+#          jenner-measles-mcp-beta=idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v1.2.3 \
+#          -n laser-ai
+#   3. Test via port-forward or beta service:
+#        kubectl port-forward svc/jenner-measles-mcp-beta-svc 8001:80 -n laser-ai
+#   4. Promote to prod (same image tag — no rebuild):
+#        ./promote.sh v1.2.3
+#      (or manually):
+#        kubectl set image deployment/jenner-measles-mcp-prod \
+#          jenner-measles-mcp-prod=idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v1.2.3 \
+#          -n laser-ai
+#        kubectl rollout status deployment/jenner-measles-mcp-prod -n laser-ai
+#   5. Rollback prod if needed:
+#        kubectl rollout undo deployment/jenner-measles-mcp-prod -n laser-ai
+# =============================================================================
+
+# --- PROD Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenner-measles-mcp-prod
+  namespace: laser-ai
+  annotations:
+    # Track which tag is currently running; update via promote.sh
+    deployment.kubernetes.io/current-image-tag: "latest"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5          # keep last 5 RS for rollback
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0            # zero-downtime: new pod must be ready before old is removed
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: jenner-measles-mcp-prod
+  template:
+    metadata:
+      labels:
+        app: jenner-measles-mcp-prod
+    spec:
+      imagePullSecrets:
+        - name: artifactory-login
+      containers:
+        - name: jenner-measles-mcp-prod
+          # Pin a specific tag; never use :latest in prod.
+          # promote.sh updates this via `kubectl set image`.
+          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: jenner-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Prod service — new stable endpoint for migrated users.
+# Once jenner-measles-mcp (legacy) is retired, rename this to jenner-measles-mcp-svc.
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenner-measles-mcp-prod-svc
+  namespace: laser-ai
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  selector:
+    app: jenner-measles-mcp-prod
+---
+# --- BETA Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenner-measles-mcp-beta
+  namespace: laser-ai
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: jenner-measles-mcp-beta
+  template:
+    metadata:
+      labels:
+        app: jenner-measles-mcp-beta
+    spec:
+      imagePullSecrets:
+        - name: artifactory-login
+      containers:
+        - name: jenner-measles-mcp-beta
+          # Always pull so a re-push of the same candidate tag lands immediately
+          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: jenner-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Beta service — staging endpoint
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenner-measles-mcp-beta-svc
+  namespace: laser-ai
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  selector:
+    app: jenner-measles-mcp-beta
