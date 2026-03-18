@@ -10,9 +10,6 @@ from fastapi import FastAPI
 
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
-import openai
-import os
-import textwrap
 
 from openai import OpenAI
 
