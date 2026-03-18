@@ -38,12 +38,19 @@ except FileNotFoundError:
 client = OpenAI()
 
 # Load embeddings and vectorstore ONCE
-embeddings = OpenAIEmbeddings()
-db = FAISS.load_local(
-    VECTORSTORE_DIR,
-    embeddings,
-    allow_dangerous_deserialization=True
-)
+try:
+    embeddings = OpenAIEmbeddings()
+    db = FAISS.load_local(
+        VECTORSTORE_DIR,
+        embeddings,
+        allow_dangerous_deserialization=True
+    )
+except Exception as e:
+    raise RuntimeError(
+        f"Failed to load FAISS vector store from '{VECTORSTORE_DIR}'. "
+        "Ensure the directory exists, contains a valid index, and is readable. "
+        f"Original error: {e}"
+    )
 
 # -------------------------
 # MCP + FastAPI
