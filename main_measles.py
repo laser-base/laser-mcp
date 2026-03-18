@@ -8,11 +8,9 @@ from fastmcp import FastMCP
 from fastapi import FastAPI
 
 from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import OpenAIEmbeddings
+from langchain_openai import OpenAIEmbeddings
 
 from openai import OpenAI
-
-logger = logging.getLogger(__name__)
 
 # -------------------------
 # Server identity / traceability
@@ -44,8 +42,11 @@ except (FileNotFoundError, json.JSONDecodeError) as exc:
 client = OpenAI()
 
 # Load embeddings and vectorstore ONCE
+# Resolve model: ingest metadata > env var > hard default (must match ingest.py)
+_default_embedding_model = os.environ.get("EMBEDDING_MODEL", "text-embedding-3-small")
+_embedding_model = INGEST_METADATA.get("embedding_model", _default_embedding_model)
 try:
-    embeddings = OpenAIEmbeddings()
+    embeddings = OpenAIEmbeddings(model=_embedding_model)
     db = FAISS.load_local(
         VECTORSTORE_DIR,
         embeddings,

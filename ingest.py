@@ -29,7 +29,8 @@ def ingest(pdf_path="laser.pdf", persist_dir="vectorstore"):
     print(f"Created {len(chunks)} chunks")
 
     print("Creating embeddings and building vectorstore...")
-    embeddings = OpenAIEmbeddings()
+    embedding_model = os.environ.get("EMBEDDING_MODEL", "text-embedding-3-small")
+    embeddings = OpenAIEmbeddings(model=embedding_model)
     vectordb = FAISS.from_documents(chunks, embeddings)
 
     print(f"Saving vectorstore to {persist_dir}/")
@@ -44,6 +45,7 @@ def ingest(pdf_path="laser.pdf", persist_dir="vectorstore"):
         "chunk_count": len(chunks),
         "chunk_size": 800,
         "chunk_overlap": 100,
+        "embedding_model": embedding_model,
     }
     metadata_path = os.path.join(persist_dir, "ingest_metadata.json")
     with open(metadata_path, "w") as f:
