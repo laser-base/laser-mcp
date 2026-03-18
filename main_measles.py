@@ -4,6 +4,7 @@ load_dotenv()
 import json
 import os
 import textwrap
+import logging
 
 from fastmcp import FastMCP
 from fastapi import FastAPI
@@ -12,6 +13,8 @@ from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
 
 from openai import OpenAI
+
+logger = logging.getLogger(__name__)
 
 # -------------------------
 # Server identity / traceability
@@ -28,7 +31,12 @@ _metadata_path = os.path.join(VECTORSTORE_DIR, "ingest_metadata.json")
 try:
     with open(_metadata_path) as _f:
         INGEST_METADATA = json.load(_f)
-except FileNotFoundError:
+except (FileNotFoundError, json.JSONDecodeError) as exc:
+    logger.warning(
+        "Failed to load ingest metadata from '%s': %s. Falling back to empty metadata.",
+        _metadata_path,
+        exc,
+    )
     INGEST_METADATA = {}
 
 # -------------------------
