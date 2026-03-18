@@ -3,8 +3,6 @@ load_dotenv()
 
 import json
 import os
-import textwrap
-import logging
 
 from fastmcp import FastMCP
 from fastapi import FastAPI
@@ -150,7 +148,7 @@ def generate_code(prompt: str) -> dict:
     """
 
     context = retrieve_context(prompt)
-    context_chunks = context.count("\n\n") + 1
+    context_chunks = 0 if not context.strip() else context.count("\n\n") + 1
 
     response = client.chat.completions.create(
         model=GENERATION_MODEL,
@@ -183,102 +181,6 @@ def generate_code(prompt: str) -> dict:
         "context_chunks_retrieved": context_chunks,
     }
 
-
-def generate_code_strict(prompt: str) -> dict:
-    """
-    Parked: two-pass strict-rules version of generate_code.
-    Kept for reference — produces over-cautious refusal-style output when retrieval is incomplete.
-    """
-
-    context = retrieve_context(prompt)
-    context_chunks = context.count("\n\n") + 1
-
-    system_prompt = textwrap.dedent("""
-    You are an expert LASER measles modeling assistant.
-
-
-    Your job is to write correct Python code using the laser-measles
-    modeling framework.
-
-    STRICT RULES:
-
-    1. Only use APIs, classes, and functions appearing in the documentation context.
-    2. Do not invent methods or parameters.
-    3. Prefer complete working scripts.
-    4. Follow typical LASER modeling structure.
-    5. Include necessary imports.
-    6. If documentation is insufficient, explain what is missing.
-    7. CRITICAL: The package is ALWAYS imported as `laser.measles` (dot notation).
-       NEVER write `laser_measles` (underscore). There is no such package.
-
-    INTERNAL WORKFLOW:
-
-    Step 1: Reason about the modeling approach.
-    Step 2: Determine the correct classes and APIs.
-    Step 3: Write the final Python script.
-
-    Only output the final Python code.
-    """)
-
-    user_prompt = f"""
-Documentation context:
-
-{context}
-
-User request:
-{prompt}
-"""
-
-    response = client.chat.completions.create(
-        model=GENERATION_MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
-
-    code = response.choices[0].message.content.strip()
-
-    review_prompt = f"""
-Check the following Python code.
-
-Verify that:
-- All APIs exist in the documentation context.
-- No hallucinated classes or parameters appear.
-- Imports are correct.
-- CRITICAL: The package is ALWAYS imported as `laser.measles` (dot notation).
-If `laser_measles` (underscore) appears anywhere, replace it with `laser.measles`.
-
-If problems exist, fix them.
-
-Return ONLY corrected Python code.
-
-Documentation context:
-{context}
-
-Code:
-{code}
-"""
-
-    review = client.chat.completions.create(
-        model=REVIEW_MODEL,
-        temperature=0,
-        messages=[
-            {"role": "system", "content": "You are a strict code reviewer."},
-            {"role": "user", "content": review_prompt},
-        ],
-    )
-
-    final_code = review.choices[0].message.content.strip()
-
-    return {
-        "code": final_code,
-        "server_name": SERVER_NAME,
-        "server_version": SERVER_VERSION,
-        "generation_model": GENERATION_MODEL,
-        "review_model": REVIEW_MODEL,
-        "context_chunks_retrieved": context_chunks,
-    }
 
 
 # -------------------------
