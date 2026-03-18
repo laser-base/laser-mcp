@@ -150,7 +150,7 @@ gs = gridspec.GridSpec(
     figure=fig,
     height_ratios=[1, 1, 1, 0.95, 0.65],
     hspace=0.54, wspace=0.33,
-    top=0.908, bottom=0.038, left=0.075, right=0.975,
+    top=0.908, bottom=0.025, left=0.075, right=0.975,
 )
 
 ax_ts  = [fig.add_subplot(gs[0, i]) for i in range(3)]
@@ -432,25 +432,6 @@ for y_pos, label in [(0.840, "Infectious\ntime series"),
     fig.text(0.006, y_pos, label, va="center", ha="left",
              fontsize=8, color="#555", rotation=90,
              bbox=dict(boxstyle="round,pad=0.3", facecolor="#eee", edgecolor="none"))
-
-# =========================================================================
-# Caption
-# =========================================================================
-caption = (
-    "Three laser-measles model types independently calibrated with Optuna (200/200/75 trials for BWK/CMP/ABM) "
-    "to shared targets: mean S/N ≈ 0.117 (eff. R₀ ≈ 8.5) and biennial ratio ≥ 3×. "
-    "API patterns were discovered interactively via the jenner-measles-mcp-beta MCP service. "
-    "Convergence panel (row 4, left): all three models land within ±0.002 of the S/N target — validating the calibration. "
-    "Divergence panel (row 4, centre): BWK and CMP exhibit regular deterministic biennial cycling driven by "
-    "susceptible replenishment; the ABM produces qualitatively different extinction–recolonisation dynamics "
-    "where stochastic effects drive off-year troughs to near-zero, with re-seeding from low importation pressure. "
-    "This divergence is scientifically meaningful, not a calibration failure."
-)
-fig.text(0.5, 0.014, caption,
-         ha="center", va="bottom", fontsize=7.3, color="#444",
-         transform=fig.transFigure, linespacing=1.5,
-         bbox=dict(boxstyle="round,pad=0.4", facecolor="#eee",
-                   edgecolor="#ccc", alpha=0.7))
 
 # =========================================================================
 # Save
