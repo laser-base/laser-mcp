@@ -14,7 +14,7 @@ services:
     volumes:
       - ./vectorstore:/app/vectorstore
 
-  laser-measles-mcp:
+  jenner-measles-mcp:
     build:
       context: .
       dockerfile: Dockerfile.measles
