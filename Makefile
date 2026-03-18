@@ -137,8 +137,12 @@ build-core:
 
 build-measles:
 	@echo "Building measles Docker image..."
-	docker compose build laser-measles-mcp
-	@echo "Measles image built."
+	docker build \
+		--build-arg SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown") \
+		-f Dockerfile.measles \
+		-t jenner-measles-mcp:latest \
+		.
+	@echo "Measles image built (SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown))."
 
 build-all: build-core build-measles
 	@echo "Both images built."
