@@ -65,6 +65,12 @@ KUBECONFIG="$KUBECONFIG_PATH" kubectl rollout status \
   -n "$NAMESPACE" \
   --timeout=120s
 
+echo "==> Updating current-image-tag annotation..."
+KUBECONFIG="$KUBECONFIG_PATH" kubectl annotate deployment "$PROD_DEPLOYMENT" \
+  -n "$NAMESPACE" \
+  "deployment.kubernetes.io/current-image-tag=${TAG}" \
+  --overwrite
+
 echo ""
 echo "==> Prod deployment now running:"
 KUBECONFIG="$KUBECONFIG_PATH" kubectl get deployment "$PROD_DEPLOYMENT" \
