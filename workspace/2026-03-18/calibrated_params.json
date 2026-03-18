@@ -1,0 +1,44 @@
+{
+  "BWK": {
+    "model": "BWK",
+    "beta": 0.6170637995972784,
+    "importation_rate": 0.10439761230879323,
+    "mean_S_N": 0.11705,
+    "biennial_ratio": 3.567,
+    "validation_mean_S_N": 0.11721,
+    "validation_mean_br": 3.552,
+    "n_trials": 200,
+    "targets": {
+      "mean_S_N": 0.117,
+      "biennial_ratio_min": 3.0
+    }
+  },
+  "CMP": {
+    "model": "CMP",
+    "beta": 1.0106612257948449,
+    "importation_rate": 0.0593359741983082,
+    "mean_S_N": 0.11699,
+    "biennial_ratio": 4.257,
+    "validation_mean_S_N": 0.11665,
+    "validation_mean_br": 4.894,
+    "n_trials": 200,
+    "targets": {
+      "mean_S_N": 0.117,
+      "biennial_ratio_min": 3.0
+    }
+  },
+  "ABM": {
+    "model": "ABM",
+    "beta": 1.0472596798482758,
+    "importation_rate": 0.06160888553534815,
+    "mean_S_N": 0.1175,
+    "biennial_ratio": 6.5,
+    "validation_mean_S_N": 0.11683,
+    "validation_mean_br": 7.085,
+    "n_trials": 75,
+    "targets": {
+      "mean_S_N": 0.117,
+      "biennial_ratio_min": 3.0
+    }
+  }
+}
