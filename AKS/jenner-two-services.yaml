@@ -179,7 +179,7 @@ spec:
         - name: jenner-measles-mcp-prod
           # Pin a specific tag; never use :latest in prod.
           # promote.sh updates this via `kubectl set image`.
-          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:latest
+          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:REPLACED_BY_PROMOTE_SH
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
