@@ -30,7 +30,7 @@ Examples: `v0.3.16a`, `v0.3.16b`, `v0.4.1a`
 
 ```bash
 cd <repo-root>
-docker compose build jenner-measles-mcp
+docker compose build laser-measles-mcp
 ```
 
 The built image will be named `laser-mcp-laser-measles-mcp:latest`.
