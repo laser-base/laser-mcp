@@ -29,7 +29,7 @@ Examples: `v0.3.16a`, `v0.3.16b`, `v0.4.1a`
 ### 1. Build locally (via docker-compose)
 
 ```bash
-cd /home/jbloedow/LASER/laser-mcp
+cd <repo-root>
 docker compose build jenner-measles-mcp
 ```
 
