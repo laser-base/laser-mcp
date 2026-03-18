@@ -99,12 +99,17 @@ def list_tools(s: requests.Session, base_url: str, session_id: str) -> dict:
 
 def _read_sse_result(resp: requests.Response) -> dict:
     """Read the first 'data:' line from an SSE stream and parse JSON."""
+    # Raise an error for non-2xx HTTP responses before consuming the stream.
+    resp.raise_for_status()
+
     for line in resp.iter_lines():
         if isinstance(line, bytes):
             line = line.decode()
         if line.startswith("data:"):
             return json.loads(line[5:].strip())
-    return {}
+
+    # If we reach here, the SSE stream did not contain a 'data:' event.
+    raise RuntimeError("No 'data:' event found in SSE response.")
 
 
 # ---------------------------------------------------------------------------
