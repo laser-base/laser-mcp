@@ -2,10 +2,11 @@
 # promote.sh — promote a validated beta image tag to the prod deployment
 #
 # Usage:
-#   ./promote.sh <image-tag>
+#   ./promote.sh [--kubeconfig <path>] <image-tag>
 #
 # Example:
 #   ./promote.sh v1.2.3
+#   ./promote.sh --kubeconfig /path/to/kube.conf v1.2.3
 #
 # What it does:
 #   1. Sets the image on jenner-measles-mcp-prod to the given tag
@@ -22,16 +23,20 @@ REGISTRY="idm-docker-staging.packages.idmod.org"
 IMAGE_NAME="jenner-measles-mcp"
 PROD_DEPLOYMENT="jenner-measles-mcp-prod"
 BETA_DEPLOYMENT="jenner-measles-mcp-beta"
-if [[ -z "${KUBECONFIG:-}" ]]; then
-  echo "ERROR: KUBECONFIG is not set. Export it before running this script."
-  echo "  export KUBECONFIG=/path/to/your/kubeconfig"
-  exit 1
-fi
-KUBECONFIG_PATH="$KUBECONFIG"
+KUBECONFIG_PATH="${KUBECONFIG:-$(dirname "$0")/kube.conf}"
 
-TAG="${1:-}"
+TAG=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --kubeconfig)
+      KUBECONFIG_PATH="$2"; shift 2 ;;
+    *)
+      TAG="$1"; shift ;;
+  esac
+done
+
 if [[ -z "$TAG" ]]; then
-  echo "Usage: $0 <image-tag>"
+  echo "Usage: $0 [--kubeconfig <path>] <image-tag>"
   echo "Example: $0 v1.2.3"
   exit 1
 fi
