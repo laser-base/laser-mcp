@@ -24,5 +24,3 @@ services:
     env_file:
       - .env
     restart: unless-stopped
-    volumes:
-      - ./vectorstore_measles:/app/vectorstore
