@@ -165,10 +165,13 @@ def run():
     l_v = extract_version_content(l_ver)
     print(f"  BETA   version_info: {b_v}")
     print(f"  LEGACY version_info: {l_v}")
-    compare("server_version",       b_v.get("server_version"), l_v.get("server_version"))
-    compare("generation_model",     b_v.get("generation_model"), l_v.get("generation_model"))
-    compare("review_model",         b_v.get("review_model"), l_v.get("review_model"))
-    compare("vectorstore_chunks",   b_v.get("vectorstore_chunk_count"), l_v.get("vectorstore_chunk_count"))
+    if isinstance(b_v, dict) and isinstance(l_v, dict):
+        compare("server_version",     b_v.get("server_version"), l_v.get("server_version"))
+        compare("generation_model",   b_v.get("generation_model"), l_v.get("generation_model"))
+        compare("review_model",       b_v.get("review_model"), l_v.get("review_model"))
+        compare("vectorstore_chunks", b_v.get("vectorstore_chunk_count"), l_v.get("vectorstore_chunk_count"))
+    else:
+        print("  ⚠  version_info not available on one or both servers (legacy may lack this tool)")
 
     # --- search quality ---
     print("\n[4] Search quality comparison...")

@@ -33,16 +33,16 @@ PARAMS_FILE = "/home/jbloedow/LASER/laser-mcp/workspace/2026-03-18/calibrated_pa
 with open(PARAMS_FILE) as f:
     cal = json.load(f)
 
-OPTUNA_TRIALS = {"BWK": 200, "CMP": 200, "ABM": 75}
+OPTUNA_TRIALS = {"BWK": 300, "CMP": 300, "ABM": 100}
 
 # ---------------------------------------------------------------------------
 # Shared scenario
 # ---------------------------------------------------------------------------
 N           = 500_000
-CBR         = 50.0
-CDR         = 30.0
+CBR         = 33.0
+CDR         = 15.0
 SEASONALITY = 0.3
-R0_INIT     = 8.0
+R0_INIT     = 15.0
 YEARS       = 20
 SEED        = 42
 
@@ -125,10 +125,10 @@ results["ABM"] = {"I": I_abm, "t": t_abm, "tpy": 365}
 def annual_peaks(I, tpy):
     return np.array([I[y*tpy:(y+1)*tpy].max() for y in range(len(I)//tpy)])
 
-def biennial_ratio_series(peaks, burn=3):
+def biennial_ratio_series(peaks, burn=3, cap=30):
     p = peaks[burn:]
     pairs = [(max(p[i], p[i+1]), min(p[i], p[i+1])) for i in range(0, len(p)-1, 2)]
-    return [hi / (lo + 1e-9) for hi, lo in pairs]
+    return [min(hi / (lo + 1e-9), cap) for hi, lo in pairs]
 
 for key, r in results.items():
     r["peaks"] = annual_peaks(r["I"], r["tpy"])
@@ -168,7 +168,7 @@ fig.text(0.5, 0.955,
          "Endemic Biennial Measles — Three-Model Calibration with laser-measles",
          ha="center", va="center", fontsize=17, fontweight="bold", color="#1a1a2e")
 fig.text(0.5, 0.932,
-         r"N = 500 000 · R$_0$$_{,init}$ = 8 · seasonality = 0.30 · CBR/CDR = 50/30 /1k/yr · 20 years",
+         r"N = 500 000 · R$_0$$_{,init}$ = 15 · seasonality = 0.30 · CBR/CDR = 33/15 /1k/yr · 20 years",
          ha="center", va="center", fontsize=10.5, color="#444")
 
 # MCP badge — top-right corner
@@ -238,9 +238,10 @@ for i, key in enumerate(MODELS):
     brs = r["br_series"]
     pair_centres = np.arange(len(brs)) * 2 + 4.0
     ax.bar(pair_centres, brs, width=1.4, color=col, alpha=0.75, edgecolor="none")
-    ax.axhline(3.0, color="crimson", lw=1.0, ls="--", label="target (3×)")
-    ax.axhline(np.mean(brs), color=col, lw=1.2, ls=":",
-               label=f"mean ({np.mean(brs):.1f}×)")
+    ax.axhline(6.0, color="crimson", lw=1.0, ls="--", label="target (6×)")
+    val_br = cal[key]["validation_mean_br"]
+    ax.axhline(val_br, color=col, lw=1.2, ls=":",
+               label=f"val. mean ({val_br:.1f}×)")
     ax.set_xlim(0, YEARS)
     ax.set_ylim(0, max(10, max(brs) * 1.15))
     ax.set_xlabel("Year (pair centre)", fontsize=8)
@@ -260,8 +261,8 @@ sn_vals = [cal[k]["mean_S_N"] for k in MODELS]
 bars_sn = ax_conv.bar(MODELS, sn_vals,
                       color=[COLORS[k] for k in MODELS],
                       alpha=0.82, edgecolor="none", width=0.5)
-ax_conv.axhline(0.117, color="crimson", lw=1.3, ls="--", label="target S/N = 0.117", zorder=3)
-ax_conv.set_ylim(0.100, 0.135)
+ax_conv.axhline(0.067, color="crimson", lw=1.3, ls="--", label="target S/N = 0.067", zorder=3)
+ax_conv.set_ylim(0.050, 0.090)
 ax_conv.set_ylabel("Mean S/N  (post burn-in)", fontsize=8)
 ax_conv.tick_params(labelsize=8.5)
 ax_conv.grid(True, alpha=0.25, lw=0.5, axis="y")
@@ -286,7 +287,7 @@ br_vals = [cal[k]["validation_mean_br"] for k in MODELS]
 bars_br = ax_div.bar(MODELS, br_vals,
                      color=[COLORS[k] for k in MODELS],
                      alpha=0.82, edgecolor="none", width=0.5)
-ax_div.axhline(3.0, color="crimson", lw=1.3, ls="--", label="min target (3×)", zorder=3)
+ax_div.axhline(6.0, color="crimson", lw=1.3, ls="--", label="min target (6×)", zorder=3)
 ax_div.set_ylim(0, max(br_vals) * 1.30)
 ax_div.set_ylabel("Mean biennial ratio  (20-yr run)", fontsize=8)
 ax_div.tick_params(labelsize=8.5)
@@ -321,14 +322,14 @@ ax_cal.add_patch(FancyBboxPatch((0.0, 0.0), 1.0, 1.0,
 
 cal_content = [
     ("Optimizer",        "Optuna — TPE sampler"),
-    ("Loss",             "S/N error  +  biennial-ratio\npenalty  +  off-yr floor"),
-    ("Target S/N",       "0.117   (eff. R₀ ≈ 8.5)"),
-    ("Target BR",        "≥ 3.0×"),
+    ("Loss",             "S/N error  +  BR penalty\n+ off-yr floor  +  freq. penalty"),
+    ("Target S/N",       "0.067   (= 1/R₀, R₀ = 15)"),
+    ("Target BR",        "≥ 6.0×   (freq: 6-10 epidemics/17 yr)"),
     (None, None),
     ("Model", "Trials   β search       imp. search"),
-    ("BWK",  "200      [0.3, 1.5]    [0.05, 2.0]"),
-    ("CMP",  "200      [0.5, 1.5]    [0.05, 2.0]"),
-    ("ABM",  " 75      [0.5, 1.5]    [0.05, 2.0]"),
+    ("BWK",  "300      [0.5, 2.5]    [0.01, 0.3]"),
+    ("CMP",  "300      [0.5, 2.5]    [0.01, 0.3]"),
+    ("ABM",  "100      [0.5, 2.5]    [0.01, 0.3]"),
     (None, None),
     ("Warm-start",  "ABM seeded from CMP best params"),
     ("Two-phase",   "ABM: 10-yr search → 20-yr validate"),

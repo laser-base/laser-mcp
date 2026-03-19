@@ -42,10 +42,10 @@ from laser.measles.components import create_component
 # Fixed scenario
 # ---------------------------------------------------------------------------
 N           = 500_000
-CBR         = 50.0
-CDR         = 30.0
+CBR         = 33.0
+CDR         = 15.0
 SEASONALITY = 0.3
-R0_INIT     = 8.0
+R0_INIT     = 15.0
 YEARS       = 20
 SEED        = 42
 # Two-phase calibration:
@@ -68,13 +68,22 @@ scenario = pl.DataFrame({
 # ---------------------------------------------------------------------------
 # Calibration targets  (match BWK/CMP)
 # ---------------------------------------------------------------------------
-TARGET_S_N  = 0.117
-TARGET_BR   = 3.0
-MAX_BR      = 8.0
-MIN_OFF_YR  = 50
+TARGET_S_N  = 0.067
+TARGET_BR   = 6.0    # demand clear biennial signal — match BWK/CMP v2
+MAX_BR      = 20.0   # raised so optimizer can reach 6× without capping
+MIN_OFF_YR  = 5      # near-zero off-years are fine (extinction dynamics expected)
 W_S         = 500.0
-W_BR        = 1.0
+W_BR        = 5.0    # stronger weight — match BWK/CMP v2
 W_FLOOR     = 5.0
+
+# Epidemic frequency: biennial pattern should produce ~1 major epidemic per 2 yrs.
+# In 7 post-burn years of a 10-yr search run expect 3-5 epidemics.
+# In 17 post-burn years of a 20-yr validation run expect 6-10 epidemics.
+EPIDEMIC_THRESHOLD = N * 0.001  # annual peak > 0.1% prevalence = "epidemic year"
+# Search-phase window (7 post-burn years)
+EPIDEMIC_MIN_SEARCH = 3   # ~3-4 expected in 7 post-burn yrs at 2-yr period
+EPIDEMIC_MAX_SEARCH = 5
+W_FREQ = 10.0
 
 BURN_IN_YRS = 3
 
@@ -134,27 +143,38 @@ def run_abm(beta: float, importation_rate: float, seed: int = SEED,
     ]
     biennial_ratio = float(np.mean(ratios))
 
-    return mean_S_N, biennial_ratio, off_year_min
+    total_years = len(I) // 365
+    epidemic_count = int(sum(
+        1 for y in range(BURN_IN_YRS, total_years)
+        if I[y*365:(y+1)*365].max() >= EPIDEMIC_THRESHOLD
+    ))
+
+    return mean_S_N, biennial_ratio, off_year_min, epidemic_count
 
 
 # ---------------------------------------------------------------------------
 # Optuna objective
 # ---------------------------------------------------------------------------
 def objective(trial):
-    beta             = trial.suggest_float("beta", 0.5, 1.5)
-    importation_rate = trial.suggest_float("importation_rate", 0.05, 2.0, log=True)
+    beta             = trial.suggest_float("beta", 0.5, 2.5)
+    importation_rate = trial.suggest_float("importation_rate", 0.01, 0.3, log=True)
 
-    mean_S_N, biennial_ratio, off_year_min = run_abm(beta, importation_rate)
+    mean_S_N, biennial_ratio, off_year_min, epidemic_count = run_abm(beta, importation_rate)
+
+    freq_penalty = (max(0.0, EPIDEMIC_MIN_SEARCH - epidemic_count)
+                    + max(0.0, epidemic_count - EPIDEMIC_MAX_SEARCH))
 
     loss = (
         W_S    * (mean_S_N - TARGET_S_N) ** 2
         + W_BR * max(0.0, TARGET_BR - biennial_ratio) ** 2
         + W_FLOOR * max(0.0, MIN_OFF_YR - off_year_min) ** 2 / (N ** 2)
+        + W_FREQ  * freq_penalty ** 2
     )
 
     trial.set_user_attr("mean_S_N", round(mean_S_N, 5))
     trial.set_user_attr("biennial_ratio", round(biennial_ratio, 3))
     trial.set_user_attr("off_year_min", int(off_year_min))
+    trial.set_user_attr("epidemic_count", epidemic_count)
 
     return loss
 
@@ -162,7 +182,7 @@ def objective(trial):
 # ---------------------------------------------------------------------------
 # Run study
 # ---------------------------------------------------------------------------
-N_TRIALS = 75
+N_TRIALS = 100
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 sampler = optuna.samplers.TPESampler(seed=SEED)
@@ -190,6 +210,7 @@ print(f"  importation_rate = {best.params['importation_rate']:.5f} /1k/yr")
 print(f"  mean_S_N         = {best.user_attrs['mean_S_N']:.4f}  (target {TARGET_S_N})")
 print(f"  biennial_ratio   = {best.user_attrs['biennial_ratio']:.3f}  (target ≥ {TARGET_BR})")
 print(f"  off_year_min     = {best.user_attrs['off_year_min']}  (floor {MIN_OFF_YR})")
+print(f"  epidemic_count   = {best.user_attrs['epidemic_count']}  (search-phase target {EPIDEMIC_MIN_SEARCH}–{EPIDEMIC_MAX_SEARCH})")
 print(f"  loss             = {best.value:.6f}")
 
 # ---------------------------------------------------------------------------
@@ -217,15 +238,16 @@ print(f"  {'ABM':<6}  {best.params['beta']:>7.4f}  "
 print(f"\nValidating best params across 5 seeds (full {YEARS}-year runs) …")
 val_results = []
 for s in [42, 123, 777, 1234, 9999]:
-    sn, br, oym = run_abm(best.params["beta"], best.params["importation_rate"], seed=s,
-                          n_ticks_override=N_TICKS_VALIDATE)
-    val_results.append((s, sn, br, oym))
-    print(f"  seed={s:5d}  mean_S_N={sn:.4f}  biennial_ratio={br:.3f}  off_yr_min={int(oym)}")
+    sn, br, oym, ec = run_abm(best.params["beta"], best.params["importation_rate"], seed=s,
+                              n_ticks_override=N_TICKS_VALIDATE)
+    val_results.append((s, sn, br, oym, ec))
+    print(f"  seed={s:5d}  mean_S_N={sn:.4f}  biennial_ratio={br:.3f}  off_yr_min={int(oym)}  epidemics={ec}")
 
 mean_br  = np.mean([r[2] for r in val_results])
 mean_sn  = np.mean([r[1] for r in val_results])
 mean_oym = np.mean([r[3] for r in val_results])
-print(f"\n  Mean across seeds: mean_S_N={mean_sn:.4f}  biennial_ratio={mean_br:.3f}  off_yr_min={mean_oym:.0f}")
+mean_ec  = np.mean([r[4] for r in val_results])
+print(f"\n  Mean across seeds: mean_S_N={mean_sn:.4f}  biennial_ratio={mean_br:.3f}  off_yr_min={mean_oym:.0f}  epidemics={mean_ec:.1f}")
 
 # ---------------------------------------------------------------------------
 # Plot
