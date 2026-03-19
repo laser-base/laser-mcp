@@ -2,7 +2,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import json
+import logging
 import os
+
+logger = logging.getLogger(__name__)
 
 from fastmcp import FastMCP
 from fastapi import FastAPI
