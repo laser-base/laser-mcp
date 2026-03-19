@@ -22,7 +22,12 @@ REGISTRY="idm-docker-staging.packages.idmod.org"
 IMAGE_NAME="jenner-measles-mcp"
 PROD_DEPLOYMENT="jenner-measles-mcp-prod"
 BETA_DEPLOYMENT="jenner-measles-mcp-beta"
-KUBECONFIG_PATH="${KUBECONFIG:-$(dirname "$0")/kube.conf}"
+if [[ -z "${KUBECONFIG:-}" ]]; then
+  echo "ERROR: KUBECONFIG is not set. Export it before running this script."
+  echo "  export KUBECONFIG=/path/to/your/kubeconfig"
+  exit 1
+fi
+KUBECONFIG_PATH="$KUBECONFIG"
 
 TAG="${1:-}"
 if [[ -z "$TAG" ]]; then
