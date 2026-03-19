@@ -18,6 +18,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.measles
+    image: jenner-measles-mcp:latest
     container_name: jenner-measles-mcp
     ports:
         - "${PORT_MEASLES:-9766}:8000"

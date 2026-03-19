@@ -33,12 +33,12 @@ cd <repo-root>
 docker compose build jenner-measles-mcp
 ```
 
-The built image will be named `laser-mcp-laser-measles-mcp:latest`.
+The built image will be named `jenner-measles-mcp:latest`.
 
 ### 2. Tag and push to registry
 
 ```bash
-docker tag laser-mcp-laser-measles-mcp:latest \
+docker tag jenner-measles-mcp:latest \
   idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v0.X.XXx
 
 docker push idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v0.X.XXx
@@ -72,6 +72,8 @@ Once validated:
 
 ```bash
 ./AKS/promote.sh v0.X.XXx
+# or with an explicit kubeconfig:
+./AKS/promote.sh --kubeconfig AKS/kube.conf v0.X.XXx
 ```
 
 `promote.sh` will:
