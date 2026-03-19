@@ -137,11 +137,9 @@ build-core:
 
 build-measles:
 	@echo "Building measles Docker image..."
-	docker build \
+	docker compose build \
 		--build-arg SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown") \
-		-f Dockerfile.measles \
-		-t jenner-measles-mcp:latest \
-		.
+		jenner-measles-mcp
 	@echo "Measles image built (SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown))."
 
 build-all: build-core build-measles
@@ -169,7 +167,7 @@ run-measles: _check-env
 		exit 1; \
 	fi
 	@echo "Starting jenner-measles-mcp daemon on port $(PORT_MEASLES)..."
-	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build laser-measles-mcp
+	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build jenner-measles-mcp
 	@echo "jenner-measles-mcp running. Logs: make logs-measles"
 
 run-all: _check-env
@@ -185,8 +183,8 @@ stop-core:
 
 stop-measles:
 	@echo "Stopping jenner-measles-mcp..."
-	docker compose stop laser-measles-mcp
-	docker compose rm -f laser-measles-mcp
+	docker compose stop jenner-measles-mcp
+	docker compose rm -f jenner-measles-mcp
 
 stop-all:
 	@echo "Stopping all MCP services..."
@@ -201,7 +199,7 @@ logs-core:
 	docker compose logs -f laser-mcp
 
 logs-measles:
-	docker compose logs -f laser-measles-mcp
+	docker compose logs -f jenner-measles-mcp
 
 # Clean vectorstores
 clean:
