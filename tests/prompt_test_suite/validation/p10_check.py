@@ -15,7 +15,7 @@ if pct_matches:
 elif dec_matches:
     rates = [float(v) for v in dec_matches]
 
-if len(rates) < 2:
+if len(rates) < 8:
     fail(f"expected attack rates for 8 communities, found {len(rates)}")
 
 for i, r in enumerate(rates):
