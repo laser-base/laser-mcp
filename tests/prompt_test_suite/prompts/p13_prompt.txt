@@ -1,0 +1,1 @@
+Simulate endemic measles in a single population of 500,000 people with 85% routine vaccination coverage and seasonal variation in transmission (30% amplitude). Run for 10 years starting near equilibrium. Compute annual peak infections and report the biennial ratio — the ratio of the larger year's peak to the smaller year's peak in a two-year cycle.

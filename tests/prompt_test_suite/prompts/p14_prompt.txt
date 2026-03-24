@@ -1,0 +1,1 @@
+I want to compare spatial mixing models. Simulate measles spreading across 5 communities using radiation-model travel (as opposed to the more common gravity model). Seed the outbreak in the first community only. Run for 6 months using an individual-based model. Print the travel mixing matrix and the fraction of each community infected.

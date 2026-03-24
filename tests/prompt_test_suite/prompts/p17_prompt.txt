@@ -1,0 +1,1 @@
+I want to track epidemic wavefronts. Build a custom tracking component that records, for each community, the simulation day on which the first infection occurred. Attach it to an individual-based model with 5 communities where only the first community is seeded. Run for 6 months and report the day of first infection in each community, showing the spatial wave progression.

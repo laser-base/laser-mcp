@@ -1,0 +1,1 @@
+Simulate measles spreading across 3 spatially connected communities using an individual-based model. People move between communities based on gravity-model travel. Seed the outbreak in the first community only. Run for 6 months and report both the overall epidemic peak and the fraction of each community that was ultimately infected.

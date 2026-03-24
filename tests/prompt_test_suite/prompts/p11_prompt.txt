@@ -1,0 +1,1 @@
+Simulate measles across 3 communities using an individual-based model. At 3 months into the simulation, a supplemental immunization activity (SIA) achieves 80% coverage across all communities. Run for a full year. Report the peak number of infectious individuals.

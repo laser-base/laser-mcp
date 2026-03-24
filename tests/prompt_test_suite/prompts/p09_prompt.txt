@@ -1,0 +1,1 @@
+I want to understand measles surveillance. Simulate a single population of 500,000 people near endemic equilibrium with 82% routine vaccination coverage. Cases are only detected 30% of the time. Run for one year. Report the total true infections and the total detected cases, and compute the under-reporting ratio.
