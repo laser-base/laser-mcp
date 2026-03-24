@@ -10,7 +10,7 @@ day_matches = re.findall(
     r"(?:community|patch|node|comm)[_\s]?\d+[^\d]*(\d+)",
     stdout, re.IGNORECASE
 )
-if len(day_matches) < 2:
+if len(day_matches) < 5:
     fail(f"expected first-infection days for 5 communities, found {len(day_matches)}")
 
 days = [int(d) for d in day_matches]
