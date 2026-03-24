@@ -86,9 +86,12 @@ mcp = FastMCP.from_fastapi(
 # the user's phrasing. These cover scenario construction, ABM assembly, and the
 # hello-world tutorial — always useful context for any code generation request.
 _ANCHOR_QUERIES = [
-    "ABMModel single patch scenario polars DataFrame pop mcv1 lat lon id",
-    "from laser.measles.abm import ABMModel ABMParams model.run InfectionSeedingProcess InfectionProcess",
-    "NoBirthsProcess InfectionSeedingProcess InfectionProcess StateTracker model.components hello world",
+    # Scenario construction — targets the "Building a scenario by hand" tutorial chunk
+    'scenario = pl.DataFrame id patch_0 pop lat lon mcv1 "Building a scenario by hand"',
+    # ABM assembly
+    "ABMModel ABMParams model.components NoBirthsProcess InfectionSeedingProcess InfectionProcess StateTracker",
+    # Post-run retrieval and gotchas
+    "model.get_instance StateTracker tracker.I aggregation_level create_component model.components assigned after construction",
 ]
 
 
