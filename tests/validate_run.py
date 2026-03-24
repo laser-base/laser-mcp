@@ -64,6 +64,7 @@ def main():
         log_path = run_dir / f"{label}.log"
         if not log_path.exists():
             print(f"{'MISSING':<10} {label}   (no log file)")
+            any_wrong = True
             continue
 
         log_text = log_path.read_text()
