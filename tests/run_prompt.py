@@ -63,7 +63,7 @@ async def run(prompt: str, server_url: str, python: str, out_dir: Path) -> int:
             code = extract_code(code_raw)
 
             # --- Step 2: write generated code and run it ---
-            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S%f")
             stem = f"generated_{ts}"
             py_path = out_dir / f"{stem}.py"
             out_path = out_dir / f"{stem}.out"
