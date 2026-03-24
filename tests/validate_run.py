@@ -2,9 +2,10 @@
 validate_run.py — post-run output validator for the 20-prompt test suite.
 
 Usage:
-    python3.11 validate_run.py <run-directory>
+    python3.11 validate_run.py <run-directory> [--python /path/to/python]
 
     e.g.  python3.11 validate_run.py prompt_test_suite/output/run_2026-03-24_12-53-50/
+          python3.11 validate_run.py <run-dir> --python /usr/bin/python3.11
 
 For each p## that PASSED (exit code 0), finds the .out file referenced in the
 .log, runs the corresponding validation/p##_check.py, and prints one of:
@@ -17,13 +18,13 @@ For each p## that PASSED (exit code 0), finds the .out file referenced in the
 Exits 0 if all passing prompts have valid output, 1 otherwise.
 """
 
+import argparse
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 VALIDATION_DIR = Path(__file__).parent / "prompt_test_suite" / "validation"
-PYTHON = "/usr/bin/python3.11"
 N_PROMPTS = 20
 
 
@@ -44,15 +45,18 @@ def last_error(log_text: str) -> str:
 
 
 def main():
-    if len(sys.argv) != 2:
-        print(f"Usage: {sys.argv[0]} <run-directory>")
-        sys.exit(1)
+    parser = argparse.ArgumentParser(description="Validate prompt test suite run outputs")
+    parser.add_argument("run_dir", help="Run output directory (e.g. prompt_test_suite/output/run_*/)")
+    parser.add_argument("--python", default=sys.executable,
+                        help="Python interpreter used to run validator scripts (default: same as this script)")
+    args = parser.parse_args()
 
-    run_dir = Path(sys.argv[1])
+    run_dir = Path(args.run_dir)
     if not run_dir.exists():
         print(f"Error: {run_dir} does not exist")
         sys.exit(1)
 
+    python = args.python
     any_wrong = False
 
     for i in range(1, N_PROMPTS + 1):
@@ -82,7 +86,7 @@ def main():
             continue
 
         result = subprocess.run(
-            [PYTHON, str(check_script), str(out_path)],
+            [python, str(check_script), str(out_path)],
             capture_output=True, text=True,
         )
         msg = (result.stdout or result.stderr or "").strip().splitlines()

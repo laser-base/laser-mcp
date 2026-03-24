@@ -58,7 +58,7 @@ echo ""
 echo "─────────────────────────────────────────"
 echo "Output validation"
 echo "─────────────────────────────────────────"
-python3.11 validate_run.py "$OUT"
+python3.11 validate_run.py "$OUT" --python "$PYTHON"
 VALID_RC=$?
 
 echo ""
