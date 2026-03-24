@@ -67,3 +67,5 @@ if [ $VALID_RC -eq 0 ]; then
 else
   echo "One or more passing prompts produced invalid output (WRONG above)."
 fi
+
+exit $VALID_RC
