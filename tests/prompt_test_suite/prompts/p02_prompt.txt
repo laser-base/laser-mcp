@@ -1,0 +1,1 @@
+Simulate measles in a single community of 50,000 people for one year using a biweekly timestep model. I want to know how many people have recovered by the end of the simulation.

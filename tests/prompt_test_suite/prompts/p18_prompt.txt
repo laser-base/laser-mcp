@@ -1,0 +1,1 @@
+I want to track how measles preferentially infects young children. Run an individual-based model with age-structured demographics in a single population of 200,000 with 85% vaccination coverage for 5 years. Use the age pyramid tracker to capture the population age distribution at the start and end of the simulation. Report whether the age distribution has changed and by how much.

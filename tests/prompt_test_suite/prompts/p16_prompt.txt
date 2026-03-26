@@ -1,0 +1,1 @@
+Use the built-in two-cluster scenario generator to create a realistic spatial configuration of communities clustered around two population centers. Run a biweekly measles model with births, deaths, importation, and transmission for 5 years. Produce and save a heatmap showing the attack rate in each community as a spatial map, saved to a PNG file.

@@ -1,0 +1,1 @@
+I have two connected communities — a city of 100,000 and a town of 50,000 — and I want to model measles spreading between them. People travel between the two locations based on their populations and distance. A small outbreak starts in the city. Run for one year and report what fraction of each community got infected.

@@ -1,0 +1,13 @@
+# Run outputs and generated scripts — not tracked
+output/
+outputs/
+generated/
+generated_fresh/
+prod_claude_run/
+
+# PNG files saved by generated scripts
+*.png
+
+# Python cache
+__pycache__/
+*.pyc

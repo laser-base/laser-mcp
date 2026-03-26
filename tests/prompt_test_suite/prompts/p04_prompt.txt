@@ -1,0 +1,1 @@
+Run an individual-based measles simulation for one year in a population of 200,000 people. Include births, deaths, and ongoing importation of cases from outside. Assume 85% of newborns are vaccinated. Report the average and maximum number of infectious individuals over the year.

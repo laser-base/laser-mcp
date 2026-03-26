@@ -1,0 +1,1 @@
+Run an individual-based measles model using UN World Population Prospects (WPP) demographic data to drive births and deaths rather than constant-rate vital dynamics. Use a single population of 300,000 people. Run for 5 years. Report the population size at the start and end of the simulation and verify that it changed according to WPP projections.
