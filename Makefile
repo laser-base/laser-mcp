@@ -105,8 +105,8 @@ ingest-core: _build-ingest-image
 	fi
 	docker run --rm \
 		--env-file .env \
-		-v "$(PWD)/laser.pdf:/app/laser.pdf:ro" \
-		-v "$(PWD)/vectorstore:/app/vectorstore" \
+		-v "$(CURDIR)/laser.pdf:/app/laser.pdf:ro" \
+		-v "$(CURDIR)/vectorstore:/app/vectorstore" \
 		laser-ingest python ingest.py laser.pdf vectorstore
 	@echo "Core vectorstore built at vectorstore/"
 
@@ -119,8 +119,8 @@ ingest-measles: _build-ingest-image
 	fi
 	docker run --rm \
 		--env-file .env \
-		-v "$(PWD)/laser-measles.pdf:/app/laser-measles.pdf:ro" \
-		-v "$(PWD)/vectorstore_measles:/app/vectorstore_measles" \
+		-v "$(CURDIR)/laser-measles.pdf:/app/laser-measles.pdf:ro" \
+		-v "$(CURDIR)/vectorstore_measles:/app/vectorstore_measles" \
 		laser-ingest python ingest.py laser-measles.pdf vectorstore_measles
 	@echo "Measles vectorstore built at vectorstore_measles/"
 
