@@ -22,10 +22,24 @@ def find_numbers(text: str) -> list[float]:
 def find_first_number(text: str, pattern: str) -> float | None:
     """Find the first number appearing after a regex pattern.
 
+    Two-pass strategy:
+    1. Prefer a number that appears after a colon on the same line
+       (e.g. "Average infectious (over 365 days): 69.73" → 69.73).
+       Handles comma-formatted numbers like "1,877".
+    2. Fall back to the first digit run after the keyword match.
+
     Wraps the pattern in a non-capturing group so alternations (a|b) work
     correctly when a number capture is appended.
     """
-    m = re.search(r"(?:" + pattern + r")[^\d\-]*(-?\d+(?:\.\d+)?)", text, re.IGNORECASE)
+    # Pass 1 — post-colon number on same line, comma-aware
+    m = re.search(
+        r"(?:" + pattern + r")[^:\n]*:\s*(-?\d[\d,]*(?:\.\d+)?(?:[eE][+-]?\d+)?)",
+        text, re.IGNORECASE,
+    )
+    if m:
+        return float(m.group(1).replace(",", ""))
+    # Pass 2 — fallback: first digit run after keyword (original behaviour)
+    m = re.search(r"(?:" + pattern + r")[^\d\-]*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)", text, re.IGNORECASE)
     return float(m.group(1)) if m else None
 
 

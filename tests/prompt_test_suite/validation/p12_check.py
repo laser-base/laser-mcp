@@ -8,10 +8,10 @@ stdout = load_stdout(sys.argv[1])
 if not re.search(r"fadeout", stdout, re.IGNORECASE):
     fail("output does not mention 'fadeout'")
 
-# Find "N of 10" or "N communities"
-m = re.search(r"(\d+)\s+(?:of\s+10|communities)", stdout, re.IGNORECASE)
+# Find "N of 10", "N / 10", or "N communities"
+m = re.search(r"(\d+)\s+(?:of\s+10|/\s*10|communities)", stdout, re.IGNORECASE)
 if m is None:
-    fail("could not find fadeout count (expected 'N of 10' or 'N communities')")
+    fail("could not find fadeout count (expected 'N of 10', 'N / 10', or 'N communities')")
 count = int(m.group(1))
 if not (0 <= count <= 10):
     fail(f"fadeout count = {count}, expected 0–10")
