@@ -1,1 +1,1 @@
-Model measles across 5 communities using a biweekly model. Include births, deaths, and importation. Run for 4 years. Produce and save a plot of the epidemic curve (infectious individuals over time) as a PNG file. Print the path to the saved file.
+Model measles disease dynamics across 5 communities using a biweekly model. Include births, deaths, and importation. Run for 4 years. Produce and save a plot of incidence over time (active infectious individuals per timestep) as a PNG file. Print the path to the saved file.

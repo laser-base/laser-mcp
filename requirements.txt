@@ -11,3 +11,6 @@ tiktoken
 laser-core<=0.6
 langchain-openai
 langchain-text-splitters
+beautifulsoup4
+lxml
+markdownify
