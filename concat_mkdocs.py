@@ -19,6 +19,12 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 import markdownify
 
+try:
+    import laser.measles
+    _LASER_MEASLES_VERSION = laser.measles.__version__
+except Exception:
+    _LASER_MEASLES_VERSION = "unknown"
+
 
 def extract_markdown(html_path: Path) -> str:
     """Extract main content from a MkDocs HTML page and convert to markdown."""
@@ -161,58 +167,11 @@ def concat(mkdocs_dir: str, notebooks_dir: str, output_file: str):
     # Minimum content length to include a section (filters empty module-index headings)
     MIN_SECTION_CHARS = 150
 
-    # Static dtype correction note — injected before tutorials so it precedes any
-    # notebook output that shows i64 Polars schemas (which reflect the notebook's
-    # untyped np.array construction and would mislead the LLM into using Int64).
-    _DTYPE_NOTE = """\
-## Important: Polars dtype and id field requirements for laser-measles scenarios
-
-**Rule 1 — `id` must be a string**, not an integer. Use `"patch_0"`, `"node_1"`, etc.
-
-**Rule 2 — `pop` (and all integer columns) must be `Int32`**, not the default `Int64`.
-Using `Int64` raises: `Polars dtype Int64 does not match model field type`.
-
-```python
-import numpy as np, polars as pl
-
-# WRONG — integer id and Int64 pop (Python list literals create Int64):
-scenario = pl.DataFrame({
-    "id":  [0, 1, 2],                      # Int64 — will fail schema validation
-    "pop": [100_000, 80_000, 60_000],       # Int64 — will fail schema validation
-    "lat": [0.0, 1.0, 2.0],
-    "lon": [0.0, 1.0, 2.0],
-    "mcv1": [0.85, 0.85, 0.85],
-})
-
-# CORRECT — string id and explicit Int32 pop:
-scenario = pl.DataFrame({
-    "id":  ["patch_0", "patch_1", "patch_2"],          # str — required
-    "pop": np.array([100_000, 80_000, 60_000], dtype=np.int32),  # Int32 — required
-    "lat": [0.0, 1.0, 2.0],
-    "lon": [0.0, 1.0, 2.0],
-    "mcv1": [0.85, 0.85, 0.85],
-})
-
-# Alternative — build with lists then cast:
-scenario = pl.DataFrame({
-    "id":  ["patch_0", "patch_1", "patch_2"],
-    "pop": [100_000, 80_000, 60_000],
-    "lat": [0.0, 1.0, 2.0],
-    "lon": [0.0, 1.0, 2.0],
-    "mcv1": [0.85, 0.85, 0.85],
-}).with_columns(pl.col("pop").cast(pl.Int32))
-```
-
-Note: tutorial output may show `pop: i64` in schema printouts — this reflects untyped
-construction in the tutorial source code and is incorrect. Always use `Int32` for `pop`.
-The `single_patch_scenario()` and `two_patch_scenario()` helpers handle dtypes correctly
-and are the safest way to build scenarios.
-"""
-
-    parts = []
+    parts = [f"# laser-measles documentation\n\n**laser-measles version: {_LASER_MEASLES_VERSION}**"]
     included = 0
     skipped = 0
 
+    print(f"laser-measles version: {_LASER_MEASLES_VERSION}")
     print("=== Main pages ===")
     for path in main_pages:
         if not path.exists():
@@ -227,107 +186,6 @@ and are the safest way to build scenarios.
         elif md:
             print(f"  skip (too short, {len(md)} chars): {path.relative_to(base)}")
             skipped += 1
-
-    _COMPONENT_NOTE = """\
-## Important: Adding components to laser-measles models
-
-**Prefer `model.add_component(CLASS)` over `create_component`** — it is simpler and works
-for all three model types (ABMModel, BiweeklyModel, CompartmentalModel).
-
-```python
-# PREFERRED — add_component handles both parameterless and parameterized components:
-model.add_component(NoBirthsProcess)                        # no params needed
-model.add_component(InfectionProcess)
-model.add_component(StateTracker, StateTrackerParams(...))  # with params
-
-# ALSO VALID — create_component, but ONLY importable from laser.measles top level:
-from laser.measles import create_component   # CORRECT import path
-# NEVER: from laser.measles.abm import create_component      ← ImportError
-# NEVER: from laser.measles.biweekly import create_component ← ImportError
-# NEVER: from laser.measles.compartmental import create_component ← ImportError
-```
-
-The full component assembly pattern for BiweeklyModel:
-
-```python
-from laser.measles.biweekly import (
-    BiweeklyModel, BiweeklyParams,
-    InitializeEquilibriumStatesProcess, ImportationPressureProcess,
-    VitalDynamicsProcess, InfectionProcess, StateTracker,
-)
-model = BiweeklyModel(scenario, params)   # params is a BiweeklyParams instance
-model.add_component(InitializeEquilibriumStatesProcess)
-model.add_component(ImportationPressureProcess)
-model.add_component(VitalDynamicsProcess)
-model.add_component(InfectionProcess)
-model.add_component(StateTracker)
-model.run()
-```
-"""
-
-    _PARAMS_IMPORT_NOTE = """\
-## Important: Importing model-specific params and components
-
-**InfectionParams, SIACalendarParams, NoBirthsProcess and similar classes are
-model-specific** — each model type (ABM, Biweekly, Compartmental) has its own version
-with different fields. Import them from the model submodule, not from
-`laser.measles` or `laser.measles.components`.
-
-Verified working imports (tested against installed package):
-
-```python
-# ABM model — import from laser.measles.abm:
-from laser.measles.abm import (
-    ABMModel, ABMParams,
-    InfectionProcess, InfectionParams,
-    InfectionSeedingProcess, InfectionSeedingParams,
-    NoBirthsProcess, NoBirthsParams,
-    VitalDynamicsProcess, VitalDynamicsParams,
-    SIACalendarProcess, SIACalendarParams,
-    StateTracker, StateTrackerParams,
-    InitializeEquilibriumStatesProcess, InitializeEquilibriumStatesParams,
-    ImportationPressureProcess, ImportationPressureParams,
-)
-
-# Biweekly model — import from laser.measles.biweekly:
-from laser.measles.biweekly import (
-    BiweeklyModel, BiweeklyParams,
-    InfectionProcess, InfectionParams,
-    ImportationPressureProcess, ImportationPressureParams,
-    VitalDynamicsProcess, VitalDynamicsParams,
-    SIACalendarProcess, SIACalendarParams,
-    StateTracker, StateTrackerParams,
-    InitializeEquilibriumStatesProcess, InitializeEquilibriumStatesParams,
-)
-
-# Compartmental model — import from laser.measles.compartmental:
-from laser.measles.compartmental import (
-    CompartmentalModel, CompartmentalParams,
-    InfectionProcess, InfectionParams,
-    VitalDynamicsProcess, VitalDynamicsParams,
-    StateTracker, StateTrackerParams,
-    InitializeEquilibriumStatesProcess, InitializeEquilibriumStatesParams,
-)
-
-# Scenario helpers live at the TOP LEVEL only:
-from laser.measles import single_patch_scenario, two_patch_scenario, two_cluster_scenario
-
-# NEVER import model-specific params from the shared package:
-# WRONG: from laser.measles.components import InfectionParams    <- ImportError
-# WRONG: from laser.measles import InfectionParams               <- ImportError
-# WRONG: from laser.measles.components import SIACalendarProcess <- ImportError
-# WRONG: laser.measles.components.NoBirthsProcess(...)           <- AttributeError
-# WRONG: from laser.measles.abm import single_patch_scenario     <- ImportError
-```
-"""
-
-    # Inject dtype note before tutorials so it is present in the vectorstore context
-    parts.append(f"\n\n---\n<!-- dtype-note -->\n\n{_DTYPE_NOTE.strip()}")
-    parts.append(f"\n\n---\n<!-- component-note -->\n\n{_COMPONENT_NOTE.strip()}")
-    parts.append(f"\n\n---\n<!-- params-import-note -->\n\n{_PARAMS_IMPORT_NOTE.strip()}")
-    included += 2
-    print("\n  injected: dtype correction note")
-    print("  injected: component/create_component note")
 
     print("\n=== Tutorials (executed notebooks) ===")
     for name in tutorial_names:
