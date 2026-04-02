@@ -58,11 +58,14 @@ def main():
 
     python = args.python
     any_wrong = False
+    is_smoke = run_dir.name.startswith("smoke_")
 
     for i in range(1, N_PROMPTS + 1):
         label = f"p{i:02d}"
         log_path = run_dir / f"{label}.log"
         if not log_path.exists():
+            if is_smoke:
+                continue  # smoke runs only cover a subset — missing is expected
             print(f"{'MISSING':<10} {label}   (no log file)")
             any_wrong = True
             continue

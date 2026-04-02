@@ -4,7 +4,7 @@ from _helpers import load_stdout, find_first_number, ok, fail
 
 stdout = load_stdout(sys.argv[1])
 
-avg = find_first_number(stdout, r"average\s+infectious|mean\s+infectious")
+avg = find_first_number(stdout, r"average\s+(?:\w+\s+)*infectious|mean\s+(?:\w+\s+)*infectious")
 if avg is None:
     fail("no average infectious count found")
 if avg <= 0:

@@ -89,6 +89,10 @@ _ANCHOR_QUERIES = [
     "ABMModel single patch scenario polars DataFrame pop mcv1 lat lon id",
     "from laser.measles.abm import ABMModel ABMParams model.run InfectionSeedingProcess InfectionProcess",
     "NoBirthsProcess InfectionSeedingProcess InfectionProcess StateTracker model.components hello world",
+    "BiweeklyModel add_component InfectionProcess VitalDynamicsProcess ImportationPressureProcess StateTracker",
+    "scenario id str patch_0 pop Int32 mcv1 float dtype int32 cast polars DataFrame laser measles",
+    "create_component WRONG import laser.measles.abm biweekly preferred from laser.measles import create_component",
+    "InfectionParams SIACalendarParams NoBirthsProcess import from laser.measles.abm laser.measles.biweekly NOT from laser.measles.components",
 ]
 
 
