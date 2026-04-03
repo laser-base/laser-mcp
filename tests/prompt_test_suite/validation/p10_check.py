@@ -23,7 +23,7 @@ if table_rows:
 if not rates:
     pct_matches = [v for v in re.findall(r"(\d+(?:\.\d+)?)\s*%", stdout)
                    if float(v) != 100]
-    dec_matches = re.findall(r"attack\s+rate\s*[=:→\->\s]*(\d+\.\d+)", stdout, re.IGNORECASE)
+    dec_matches = re.findall(r"attack[_\s]rate\s*[=:→\->\s]*(\d+\.\d+)", stdout, re.IGNORECASE)
     if pct_matches:
         rates = [float(v) / 100 for v in pct_matches if 0 < float(v) / 100 <= 1]
     elif dec_matches:
