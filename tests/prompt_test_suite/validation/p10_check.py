@@ -14,10 +14,16 @@ stdout = load_stdout(sys.argv[1])
 # Strategy: collect all candidate rate values and filter to plausible range.
 rates = []
 
-# Pass A — table column: "patch_N ... 0.xxx" where the decimal looks like a rate
+# Pass A1 — whitespace-delimited table: "patch_N  0.xxx  N  N"
 table_rows = re.findall(r"patch_\w+\s+[\d.]+\s+\d[\d,]*\s+(0\.\d{3,})", stdout)
 if table_rows:
     rates = [float(v) for v in table_rows if 0 < float(v) <= 1]
+
+# Pass A2 — polars box-drawing table: last-column value (attack_rate) before closing │
+if not rates and re.search(r"attack[_\s]rate", stdout, re.IGNORECASE):
+    polars_vals = re.findall(r"[┆│]\s*(0\.\d{3,})\s*│\s*$", stdout, re.MULTILINE)
+    if polars_vals:
+        rates = [float(v) for v in polars_vals if 0 < float(v) <= 1]
 
 # Pass B — inline "attack rate = 0.xxx" or percentages
 if not rates:
