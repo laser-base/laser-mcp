@@ -5,8 +5,8 @@ from _helpers import load_stdout, find_numbers, ok, fail
 
 stdout = load_stdout(sys.argv[1])
 
-m_start = re.search(r"(?:initial\s+population[^:\n]*|start(?:ing)?\s+pop(?:ulation)?[^:\n]*)[^:\n]*:\s*(\d[\d,]+)", stdout, re.IGNORECASE)
-m_end = re.search(r"(?:final\s+pop(?:ulation)?[^:\n]*|end(?:ing)?\s+pop(?:ulation)?[^:\n]*|population\s+at\s+\S+)[^:\n]*:\s*(\d[\d,]+)", stdout, re.IGNORECASE)
+m_start = re.search(r"(?:initial\s+population[^:\n]*|start(?:ing)?\s+pop(?:ulation)?[^:\n]*|pop(?:ulation)?\s+at\s+start)[^:\n]*:\s*(\d[\d,]+)", stdout, re.IGNORECASE)
+m_end = re.search(r"(?:final\s+pop(?:ulation)?[^:\n]*|end(?:ing)?\s+pop(?:ulation)?[^:\n]*|pop(?:ulation)?\s+at\s+(?:end|\S+-\S+-\S+))[^:\n]*:\s*(\d[\d,]+)", stdout, re.IGNORECASE)
 
 start = int(m_start.group(1).replace(",", "")) if m_start else None
 end = int(m_end.group(1).replace(",", "")) if m_end else None
