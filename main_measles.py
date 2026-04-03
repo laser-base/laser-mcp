@@ -169,7 +169,10 @@ def generate_code(prompt: str) -> dict:
                     "using the laser-measles library. "
                     "Always import the package as `laser.measles` using dot notation — "
                     "never use `laser_measles` with an underscore. "
-                    "Follow the patterns shown in the documentation examples and tutorials."
+                    "Follow the patterns shown in the documentation examples and tutorials. "
+                    "IMPORTANT: Before finalising your code, check it against the Common Gotchas & FAQ "
+                    "in the documentation — the context may include a 'Common Gotchas' section. "
+                    "Pay special attention to correct import paths, API signatures, and data types."
                 ),
             },
             {
