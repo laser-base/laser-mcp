@@ -5,18 +5,29 @@ from _helpers import load_stdout, ok, fail
 
 stdout = load_stdout(sys.argv[1])
 
-# Attack rates can appear as decimals (0.xx) or percentages (xx.xx%)
-# Exclude progress-bar percentages (e.g. "100%") by requiring a non-100 or decimal value
-pct_matches = [v for v in re.findall(r"(\d+(?:\.\d+)?)\s*%", stdout)
-               if float(v) != 100]
-# Anchor: number must follow "attack rate" with only whitespace/punctuation in between
-dec_matches = re.findall(r"attack\s+rate\s*[=:→\->\s]*(\d+\.\d+)", stdout, re.IGNORECASE)
+# Attack rates can appear as:
+#   a) inline "attack rate = 0.199" (one value per line, possibly in a summary)
+#   b) a table column "attack_rate" with values on subsequent rows
+#   c) percentages "19.9%"
+# Exclude progress-bar percentages (e.g. "100%").
 
+# Strategy: collect all candidate rate values and filter to plausible range.
 rates = []
-if pct_matches:
-    rates = [float(v) / 100 for v in pct_matches]
-elif dec_matches:
-    rates = [float(v) for v in dec_matches]
+
+# Pass A — table column: "patch_N ... 0.xxx" where the decimal looks like a rate
+table_rows = re.findall(r"patch_\w+\s+[\d.]+\s+\d[\d,]*\s+(0\.\d{3,})", stdout)
+if table_rows:
+    rates = [float(v) for v in table_rows if 0 < float(v) <= 1]
+
+# Pass B — inline "attack rate = 0.xxx" or percentages
+if not rates:
+    pct_matches = [v for v in re.findall(r"(\d+(?:\.\d+)?)\s*%", stdout)
+                   if float(v) != 100]
+    dec_matches = re.findall(r"attack\s+rate\s*[=:→\->\s]*(\d+\.\d+)", stdout, re.IGNORECASE)
+    if pct_matches:
+        rates = [float(v) / 100 for v in pct_matches if 0 < float(v) / 100 <= 1]
+    elif dec_matches:
+        rates = [float(v) for v in dec_matches if 0 < float(v) <= 1]
 
 if len(rates) < 8:
     fail(f"expected attack rates for 8 communities, found {len(rates)}")
