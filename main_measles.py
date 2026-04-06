@@ -91,8 +91,11 @@ _ANCHOR_QUERIES = [
     "NoBirthsProcess InfectionSeedingProcess InfectionProcess StateTracker model.components hello world",
     "BiweeklyModel add_component InfectionProcess VitalDynamicsProcess ImportationPressureProcess StateTracker",
     "scenario id str patch_0 pop Int32 mcv1 float dtype int32 cast polars DataFrame laser measles",
-    "create_component WRONG import laser.measles.abm biweekly preferred from laser.measles import create_component",
+    "create_component preferred from laser.measles import create_component",
     "InfectionParams SIACalendarParams NoBirthsProcess import from laser.measles.abm laser.measles.biweekly NOT from laser.measles.components",
+    "single_patch_scenario two_patch_scenario from laser.measles from laser.measles.scenarios NOT from laser.measles.abm",
+    "do not import scenario helpers from laser.measles.abm raises ImportError single_patch_scenario",
+    "never pass dict as params create_component InfectionParams Pydantic typed class params",
 ]
 
 
