@@ -15,7 +15,10 @@ if start is None or end is None:
     # Only accept plausible population sizes (exclude years like 2010)
     pops = [int(n) for n in find_numbers(stdout) if 50_000 <= n <= 5_000_000]
     if len(pops) < 2:
-        fail(f"could not find start/end population sizes (found {pops})")
+        fail(
+            f"could not find start/end population sizes (found {pops}). "
+            f"Print lines like: 'Initial population: 300000' and 'Final population: 333000'"
+        )
     start, end = pops[0], pops[-1]
 
 if start <= 0 or end <= 0:
