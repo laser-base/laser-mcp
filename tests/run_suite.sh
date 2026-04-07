@@ -16,7 +16,7 @@
 #   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite/
 #   core:    --server http://localhost:9765/mcp  suite-dir prompt_test_suite_core/
 #
-# --phase smoke            runs only the smoke prompts and exits (no gate check)
+# --phase smoke            runs only the smoke prompts; exits 0 if ≥ threshold, 1 otherwise
 # --phase full             runs only the full prompts (skips smoke gate)
 # --phase both             (default) smoke gate → full → combined report
 # --continue <suite-dir>   with --phase full: pull prior smoke results from
