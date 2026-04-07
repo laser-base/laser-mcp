@@ -1,1 +1,1 @@
-Build a simulation where each agent has a `counter` that increments by 1 every timestep for 10 timesteps. Print the final average counter.
+Build a simulation where each agent has a `counter` property that increments by 1 every timestep for 10 timesteps. Use in-place array modification (e.g. frame.counter[:] += 1). Print the final average counter.

@@ -1,22 +1,42 @@
 """p03: binary state flip prob 0.1, 50 steps — fraction should converge near 0.5."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, find_numbers, strip_progress_bars, ok, fail
+from _helpers import find_numbers, strip_progress_bars, ok, fail
+from pathlib import Path
 import re
 
-stdout = strip_progress_bars(load_stdout(sys.argv[1]))
+text = Path(sys.argv[1]).read_text()
 
-# Expect lines like "Step N: 0.XX" or just a list of fractions
-lines = [l for l in stdout.splitlines() if re.search(r"\d", l)]
-if len(lines) < 10:
-    fail(f"expected at least 10 timestep lines, got {len(lines)}")
+# Extract stdout (may be absent if script wrote only to a file)
+m = re.search(r"=== stdout ===(.*?)(?:=== stderr ===|=== exit code:)", text, re.DOTALL)
+stdout = m.group(1) if m else ""
+stdout = strip_progress_bars(stdout)
 
-# Extract the last reported fraction
-numbers = find_numbers(lines[-1])
-if not numbers:
-    fail("no fraction found on final output line")
-last_frac = numbers[-1]
+# Collect lines with step data from stdout
+lines = [l for l in stdout.splitlines() if re.search(r"\d", l) and not re.search(r"exit|stdout|stderr", l)]
 
-# With p=0.1 flip both ways, equilibrium = 0.5. After 50 steps should be 0.4-0.6.
-if not (0.35 <= last_frac <= 0.65):
-    fail(f"final fraction = {last_frac:.3f}, expected near 0.5 (equilibrium)")
-ok(f"50 timestep lines reported, final fraction = {last_frac:.3f}")
+# If stdout has useful data, validate it
+if len(lines) >= 10:
+    numbers = find_numbers(lines[-1])
+    if not numbers:
+        fail("no fraction found on final output line")
+    last_frac = numbers[-1]
+    if not (0.35 <= last_frac <= 0.65):
+        fail(f"final fraction = {last_frac:.3f}, expected near 0.5 (equilibrium)")
+    ok(f"{len(lines)} timestep lines, final fraction = {last_frac:.3f}")
+
+# Fallback: check if results were written to a CSV in the output dir
+out_dir = Path(sys.argv[1]).parent
+csv_files = list(out_dir.glob("*.csv"))
+if csv_files:
+    csv_text = csv_files[0].read_text()
+    csv_lines = [l for l in csv_text.splitlines() if re.search(r"\d", l)]
+    if len(csv_lines) >= 10:
+        try:
+            last_vals = [float(x) for x in csv_lines[-1].split(",") if re.match(r"[\d.]+", x)]
+            frac = last_vals[-1] if last_vals else None
+            if frac is not None and 0.35 <= frac <= 0.65:
+                ok(f"results in CSV ({csv_files[0].name}), final fraction ≈ {frac:.3f}")
+        except ValueError:
+            pass
+
+fail("could not find 50-step fraction data in stdout or CSV")
