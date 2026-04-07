@@ -113,8 +113,9 @@ fractions in [0, 1], PNG files actually saved to disk).
 python3.11 run_prompt.py prompt_test_suite/prompts/p01_prompt.txt \
     --server http://4.155.180.84/mcp
 
-# Re-validate a previous run without re-generating code:
-python3.11 validate_run.py prompt_test_suite/output/suite_2026-04-07_07-56-43/smoke/
+# Re-validate a previous single-attempt run (run_prompt.py output only —
+# validate_run.py expects p##.log files; it does not support iterative suite output):
+python3.11 validate_run.py prompt_test_suite/output/run_2026-04-07_07-56-43/
 
 # Check server identity (version, model, chunk count):
 python3.11 server_info.py http://4.155.180.84/mcp
