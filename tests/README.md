@@ -19,13 +19,10 @@ Two independent suites share the same runner infrastructure:
 cd tests/
 
 # Measles suite (jenner-measles-mcp)
-bash run_suite.sh --server http://localhost:9766/mcp --max-iter 3
+bash run_suite.sh --suite measles --server http://localhost:9766/mcp
 
-# Core suite (jenner-mcp) — run directly for now
-python3.11 iterative_test_runner.py \
-    --server http://localhost:9765/mcp \
-    --suite-dir prompt_test_suite_core \
-    --max-iter 3
+# Core suite (jenner-mcp)
+bash run_suite.sh --suite core --server http://localhost:9765/mcp
 ```
 
 ### Before running: check server versions
@@ -49,23 +46,31 @@ python3.11 server_info.py http://localhost:9765/mcp
 
 ---
 
-## Two-phase measles suite (`run_suite.sh`)
+## Two-phase suite (`run_suite.sh`)
 
-1. **Smoke phase** (p01, p02, p04, p07, p08, p13) — 6 representative prompts,
-   up to `--max-iter` attempts each. Stops the full suite if fewer than
-   `--smoke-threshold` (default 5/6) pass.
-2. **Full phase** (remaining 14 prompts) — same iterative retry logic.
+Both suites use the same script. Each suite runs in two phases:
 
-Combined report is printed at the end. Exits 0 if ≥ 18/20 passed total.
+1. **Smoke phase** — 6 representative prompts, up to `--max-iter` attempts each.
+   Stops if fewer than `--smoke-threshold` (default 5/6) pass.
+2. **Full phase** — remaining 14 prompts with the same iterative retry logic.
+
+Combined report printed at the end. Exits 0 if ≥ 18/20 passed total.
 
 ```bash
-bash run_suite.sh [--server URL] [--python PATH] [--max-iter N] [--smoke-threshold N]
+bash run_suite.sh [--suite measles|core] [--phase smoke|full|both]
+                  [--continue <suite-dir>]
+                  [--server URL] [--python PATH]
+                  [--max-iter N] [--smoke-threshold N] [--force]
 
-# Defaults:
-#   --server           http://localhost:9766/mcp
-#   --python           /usr/bin/python3.11
-#   --max-iter         3
-#   --smoke-threshold  5
+# Suite defaults:
+#   measles: --server http://localhost:9766/mcp   suite-dir prompt_test_suite/
+#   core:    --server http://localhost:9765/mcp   suite-dir prompt_test_suite_core/
+
+# --phase smoke   runs only smoke prompts; exits 0 if ≥ threshold, 1 otherwise
+# --phase full    runs only full prompts (all 20 if no --continue, else 14)
+# --phase both    (default) smoke gate → full → combined report
+# --continue DIR  with --phase full: pull prior smoke results from DIR/smoke/
+# --force         skip version-mismatch abort in iterative_test_runner.py
 ```
 
 ---
@@ -74,7 +79,7 @@ bash run_suite.sh [--server URL] [--python PATH] [--max-iter N] [--smoke-thresho
 
 | File | Purpose |
 |------|---------|
-| `run_suite.sh` | Two-phase orchestrator for measles suite |
+| `run_suite.sh` | Two-phase orchestrator for both measles and core suites (`--suite measles|core`) |
 | `iterative_test_runner.py` | Core runner — sends prompt, runs code, validates, retries with error feedback |
 | `run_prompt.py` | Standalone: send one prompt, run the code, save `.py` and `.out` |
 | `validate_run.py` | Standalone: re-validate a previous `run_prompt.py` output directory |
@@ -89,9 +94,9 @@ bash run_suite.sh [--server URL] [--python PATH] [--max-iter N] [--smoke-thresho
 Each run creates a timestamped directory under the suite's `output/` folder
 (excluded from git via `.gitignore`).
 
-**`run_suite.sh`** (measles, two-phase):
+**`run_suite.sh`** (both suites, two-phase):
 ```
-prompt_test_suite/output/suite_<ts>/
+{suite_dir}/output/suite_<ts>/
 ├── smoke.log
 ├── full.log
 ├── smoke/
@@ -100,14 +105,6 @@ prompt_test_suite/output/suite_<ts>/
 │   └── iterative_summary.json
 └── full/
     └── iterative_summary.json
-```
-
-**`iterative_test_runner.py`** (direct):
-```
-prompt_test_suite_core/output/iterative_<ts>/
-├── p01_iter1_<ts>.py
-├── p01_iter1_<ts>.out
-└── iterative_summary.json
 ```
 
 ---
