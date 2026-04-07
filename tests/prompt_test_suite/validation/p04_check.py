@@ -10,7 +10,7 @@ if avg is None:
 if avg <= 0:
     fail(f"average infectious = {avg}, expected > 0")
 
-max_val = find_first_number(stdout, r"max(?:imum)?\s+infectious")
+max_val = find_first_number(stdout, r"max(?:imum)?(?:\s+\w+)*\s+infectious")
 if max_val is None:
     fail("no maximum infectious count found")
 if max_val <= 0:
