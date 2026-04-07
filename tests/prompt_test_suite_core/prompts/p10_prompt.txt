@@ -1,1 +1,1 @@
-Add additional agent properties like `age` and `susceptibility`, and make infection probability depend on susceptibility.
+Add additional agent properties like `age` (random int 0-80) and `susceptibility` (random float 0-1), and make infection probability depend on susceptibility. Use 1,000 agents, run one infection step. Print "Mean susceptibility: <f>" and "Total infected: <n>".

@@ -17,7 +17,7 @@ if len(timestep_blocks) < 3:
 # Within each block, collect all fractions and check they sum to ~1
 passed = False
 for block in timestep_blocks[1:6]:  # skip preamble, check first 5 timesteps
-    fracs = [n for n in find_numbers(block) if 0.0 <= n <= 1.0]
+    fracs = [n for n in find_numbers(block) if 0.0 <= n < 1.0]
     if len(fracs) >= 2 and 0.95 <= sum(fracs) <= 1.05:
         passed = True
         break

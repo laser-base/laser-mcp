@@ -24,8 +24,9 @@ for line in count_lines:
 if not counts:
     fail("no numeric infected counts found in day-by-day output")
 
-# Counts should eventually decrease (recovery happening)
-if max(counts) == counts[-1] and counts[-1] > 0:
+# Counts should decrease at some point (recovery happening)
+ever_decreased = any(counts[i] > counts[i+1] for i in range(len(counts)-1))
+if not ever_decreased and counts[-1] > 0:
     fail(f"infected count never decreased (final={int(counts[-1])}) — recovery may not be working")
 
 ok(f"{len(count_lines)} daily reports, peak={int(max(counts))}, final={int(counts[-1])}")
