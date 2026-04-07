@@ -37,13 +37,19 @@ if not vals:
         if any(k in ll for k in ("fraction", "infected", "attack", "recover")):
             in_section = True
         if in_section:
-            nums = re.findall(r"\b(\d+(?:\.\d+)?)\b", line)
-            for n in nums:
-                f = float(n)
-                if f > 0:
-                    vals.append(f if f <= 1 else f / 100)
+            # "X of Y" → X/Y (population count style)
+            for m in re.finditer(r"\b(\d+)\s+of\s+(\d+)\b", line, re.IGNORECASE):
+                num, denom = float(m.group(1)), float(m.group(2))
+                if denom > 0:
+                    vals.append(num / denom)
+            # "XX.X%" → XX.X/100 (percentage with explicit % sign)
+            for m in re.finditer(r"(\d+(?:\.\d+)?)\s*%", line):
+                v = float(m.group(1)) / 100
+                vals.append(v)
         if in_section and not line.strip():
             break  # blank line ends the section
+    # Keep only valid fractions
+    vals = [v for v in vals if 0 < v <= 1]
 
 if not vals:
     fail("no per-community infected fractions found")
