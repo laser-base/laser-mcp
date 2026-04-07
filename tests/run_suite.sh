@@ -252,7 +252,12 @@ if never:
         print(f"  {r['label']}: {' → '.join(r.get('error_sequence', []))}")
 PYEOF
 
-TOTAL_PASSED=$((${SMOKE_PASSED:-0} + ${FULL_PASSED:-0}))
+if [[ "$PHASE" == "full" && -z "$CONTINUE_DIR" ]]; then
+    # Full ran all prompts; smoke count is synthetic, don't double-count
+    TOTAL_PASSED=$FULL_PASSED
+else
+    TOTAL_PASSED=$((${SMOKE_PASSED:-0} + ${FULL_PASSED:-0}))
+fi
 TOTAL_ALL=20
 
 echo ""
