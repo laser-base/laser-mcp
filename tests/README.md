@@ -1,37 +1,62 @@
 # Tests
 
-End-to-end evaluation harness for the `jenner-measles-mcp` server. The suite
-measures whether RAG-powered code generation produces laser-measles scripts
-that run correctly and produce epidemiologically plausible output — without
-any human intervention.
+End-to-end evaluation harness for the MCP RAG servers. The suites measure
+whether code generation produces laser scripts that run correctly and produce
+plausible output — without human intervention.
+
+Two independent suites share the same runner infrastructure:
+
+| Suite | Server | Suite dir | Default port |
+|-------|--------|-----------|--------------|
+| `jenner-measles-mcp` | laser-measles | `prompt_test_suite/` | 9766 |
+| `jenner-mcp` | laser-core | `prompt_test_suite_core/` | 9765 |
+
+---
 
 ## Quick start
 
 ```bash
 cd tests/
-bash run_suite.sh --server http://4.155.180.84/mcp --max-iter 3
+
+# Measles suite (jenner-measles-mcp)
+bash run_suite.sh --server http://localhost:9766/mcp --max-iter 3
+
+# Core suite (jenner-mcp) — run directly for now
+python3.11 iterative_test_runner.py \
+    --server http://localhost:9765/mcp \
+    --suite-dir prompt_test_suite_core \
+    --max-iter 3
 ```
 
-This runs the **two-phase iterative suite**:
+### Before running: check server versions
 
-1. **Smoke phase** (p01, p02, p04, p07, p08, p13) — 6 representative prompts with up
-   to `--max-iter` attempts each, feeding errors back to the model on retry.
-   If fewer than 5/6 pass, the suite stops and reports failure.
+The runner automatically checks that the server's documented laser-core version
+matches the locally installed version. If they diverge it aborts with a warning:
+
+```
+⚠️  VERSION MISMATCH: server docs=1.0.0, local install=1.0.1
+   Generated code may use the wrong API. Re-ingest with the correct docs version.
+   Use --force to run anyway.
+```
+
+To bypass (e.g. investigating a known mismatch): `--force`.
+
+You can also check manually:
+
+```bash
+python3.11 server_info.py http://localhost:9765/mcp
+```
+
+---
+
+## Two-phase measles suite (`run_suite.sh`)
+
+1. **Smoke phase** (p01, p02, p04, p07, p08, p13) — 6 representative prompts,
+   up to `--max-iter` attempts each. Stops the full suite if fewer than
+   `--smoke-threshold` (default 5/6) pass.
 2. **Full phase** (remaining 14 prompts) — same iterative retry logic.
 
 Combined report is printed at the end. Exits 0 if ≥ 18/20 passed total.
-
-## Files
-
-| File | Purpose |
-|------|---------|
-| `run_suite.sh` | Two-phase orchestrator: smoke gate → full suite → combined report |
-| `iterative_test_runner.py` | Core runner — sends a prompt, runs the code, validates, retries with error feedback |
-| `run_prompt.py` | Standalone: send one prompt, run the code, save `.py` and `.out` |
-| `validate_run.py` | Standalone: re-validate any previous run directory |
-| `server_info.py` | Print server version/chunk-count from a `version_info` tool call |
-
-## Options
 
 ```bash
 bash run_suite.sh [--server URL] [--python PATH] [--max-iter N] [--smoke-threshold N]
@@ -43,47 +68,76 @@ bash run_suite.sh [--server URL] [--python PATH] [--max-iter N] [--smoke-thresho
 #   --smoke-threshold  5
 ```
 
-## Output
+---
 
-Each run creates a timestamped directory under `prompt_test_suite/output/`:
+## Files
 
+| File | Purpose |
+|------|---------|
+| `run_suite.sh` | Two-phase orchestrator for measles suite |
+| `iterative_test_runner.py` | Core runner — sends prompt, runs code, validates, retries with error feedback |
+| `run_prompt.py` | Standalone: send one prompt, run the code, save `.py` and `.out` |
+| `validate_run.py` | Standalone: re-validate a previous `run_prompt.py` output directory |
+| `server_info.py` | Print server version/model/chunk-count from a `version_info` call |
+| `prompt_test_suite/` | Measles prompts and validators |
+| `prompt_test_suite_core/` | laser-core prompts and validators |
+
+---
+
+## Output structure
+
+Each run creates a timestamped directory under the suite's `output/` folder
+(excluded from git via `.gitignore`).
+
+**`run_suite.sh`** (measles, two-phase):
 ```
-prompt_test_suite/output/suite_2026-04-07_07-56-43/
-├── smoke.log                    # smoke phase full output
-├── full.log                     # full phase full output
+prompt_test_suite/output/suite_<ts>/
+├── smoke.log
+├── full.log
 ├── smoke/
-│   ├── p01_iter1_<ts>.py        # generated script (attempt 1)
-│   ├── p01_iter1_<ts>.out       # stdout/stderr/exit code from that script
-│   └── iterative_summary.json   # machine-readable results for smoke prompts
+│   ├── p01_iter1_<ts>.py        # generated script
+│   ├── p01_iter1_<ts>.out       # stdout/stderr/exit code
+│   └── iterative_summary.json
 └── full/
-    ├── p03_iter1_<ts>.py
-    └── iterative_summary.json   # machine-readable results for full prompts
+    └── iterative_summary.json
 ```
 
-## Combined report format
+**`iterative_test_runner.py`** (direct):
+```
+prompt_test_suite_core/output/iterative_<ts>/
+├── p01_iter1_<ts>.py
+├── p01_iter1_<ts>.out
+└── iterative_summary.json
+```
+
+---
+
+## Report format
 
 ```
 Prompt   Result   Attempts   Error sequence
 ────────────────────────────────────────────────────────────────────
 p01      PASS     1/3        ✅
-p07      PASS     2/3        AttributeError → ✅
-p11      FAIL     -/3        ImportError → polars.InvalidOperationError → ValueError
+p07      PASS     2/3        RuntimeError → ✅
+p12      FAIL     -/3        TypeError → TypeError → ValueError
 ...
 
-Pass on attempt 1:   11 / 20
-Pass after retry:     7 / 20
-Never passed:         2 / 20
-Total passed:        18 / 20
+Pass on attempt 1:    7 / 20
+Pass after retry:    10 / 20
+Never passed:         3 / 20
+Total passed:        17 / 20
 ```
 
-The error sequence shows the error type at each attempt, ending with ✅ if it
-eventually passed. This makes it easy to see which errors the model can
-self-correct vs. which require documentation or validator fixes.
+The error sequence shows the error type at each attempt, ending with ✅ if the
+model eventually self-corrected. This makes it easy to distinguish transient
+errors (model self-corrects on retry) from persistent failures (documentation
+or API gap).
 
-## Prompt test suite
+---
 
-The 20 prompts live in `prompt_test_suite/prompts/p01_prompt.txt` through
-`p20_prompt.txt`. They cover:
+## Prompt suites
+
+### `prompt_test_suite/` — laser-measles (jenner-measles-mcp)
 
 | Prompts | Topic |
 |---------|-------|
@@ -102,34 +156,76 @@ The 20 prompts live in `prompt_test_suite/prompts/p01_prompt.txt` through
 | p19 | WPP vital dynamics |
 | p20 | Three-model comparison with multiprocessing |
 
-Per-prompt validators in `prompt_test_suite/validation/` check that outputs
-are within epidemiologically plausible ranges (e.g. peak infectious > 0,
-fractions in [0, 1], PNG files actually saved to disk).
+### `prompt_test_suite_core/` — laser-core (jenner-mcp)
 
-## Running tools standalone
+| Prompts | Topic |
+|---------|-------|
+| p01–p04 | LaserFrame basics: properties, state tracking, per-timestep fractions |
+| p05–p08 | SI/SIR disease models, components, recovery timers |
+| p09–p10 | Reproducibility, age + susceptibility properties |
+| p11–p14 | Multi-node models, random and gravity migration |
+| p15–p16 | Births/deaths, survival distributions |
+| p17 | Population pyramid initialization |
+| p18 | Snapshot save/reload |
+| p19 | Squashing inactive agents |
+| p20 | Full spatial epidemic model → CSV + plot |
+
+Per-prompt validators in `*/validation/` check that outputs are within
+plausible ranges (e.g. peak infectious > 0, fractions in [0,1], CSV written).
+
+---
+
+## Building and deploying servers
+
+### laser-core (jenner-mcp)
 
 ```bash
-# Run a single prompt (one attempt, no retry):
-python3.11 run_prompt.py prompt_test_suite/prompts/p01_prompt.txt \
-    --server http://4.155.180.84/mcp
+# 1. Ingest docs into vectorstore (run when PDF changes)
+make ingest-core                    # uses laser-core-v1.0.1.pdf → vectorstore/
 
-# Re-validate a previous single-attempt run (run_prompt.py output only —
-# validate_run.py expects p##.log files; it does not support iterative suite output):
-python3.11 validate_run.py prompt_test_suite/output/run_2026-04-07_07-56-43/
+# 2. Build Docker image (pass docs version so version_info is accurate)
+make build-core LASER_CORE_DOCS_VERSION=1.0.1
 
-# Check server identity (version, model, chunk count):
-python3.11 server_info.py http://4.155.180.84/mcp
+# 3. Start server (uses the already-built image — does NOT rebuild)
+make run-core
 ```
+
+The docs version is baked into the image as `LASER_CORE_DOCS_VERSION` and
+returned by `version_info`. The runner checks it against the locally installed
+`laser-core` before running any prompts.
+
+### laser-measles (jenner-measles-mcp)
+
+```bash
+# 1. Build combined mkdocs markdown in laser-measles repo
+make docs-jenner   # → dist/combined_mkdocs.md
+
+# 2. Ingest
+make ingest-measles COMBINED_MD=/path/to/dist/combined_mkdocs.md
+
+# 3. Build and run
+make build-measles
+make run-measles
+```
+
+---
 
 ## Iterating on failures
 
 When prompts fail persistently, the fix is usually one of:
 
-1. **Documentation gap** — add a gotcha to `laser-measles/docs/usage.md`,
-   rebuild docs (`make docs-jenner` in laser-measles), reingest
-   (`make ingest-measles COMBINED_MD=...`), rebuild and redeploy the image.
-2. **Validator bug** — the check script in `prompt_test_suite/validation/`
-   rejects valid output. Fix the regex/logic and rerun locally (no redeploy needed).
-3. **Retry prompt quality** — `iterative_test_runner.py` feeds the validator
-   message back on retry; if the model can't self-correct, the prompt or
-   error message needs to be more explicit.
+1. **Documentation gap** — add a usage note or gotcha to the source docs,
+   rebuild the PDF or combined markdown, re-ingest, rebuild the image.
+   - laser-core: edit `laser/docs/`, rebuild PDF, `make ingest-core`, `make build-core LASER_CORE_DOCS_VERSION=X.Y.Z`
+   - laser-measles: edit `laser-measles/docs/usage.md`, `make docs-jenner`, `make ingest-measles COMBINED_MD=...`, `make build-measles`
+
+2. **Validator bug** — the check script in `*/validation/` rejects valid output.
+   Fix the regex/logic and rerun locally (no server redeploy needed).
+
+3. **Retry prompt quality** — the runner feeds the error or validator message
+   back to the model on retry. If the model can't self-correct, the prompt
+   itself or the error message may need to be more explicit.
+
+The system prompt in `main.py` carries only general API rules (e.g. namespace
+package import style, LaserFrame construction patterns) — not fixes for
+specific prompt failures.
