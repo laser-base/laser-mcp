@@ -1,1 +1,1 @@
-Modify the infection model so that each infected agent has an individual recovery timer rather than a fixed duration.
+Modify the infection model so that each infected agent has an individual recovery timer rather than a fixed duration. Store the timer as a scalar property (one integer per agent). Use 1,000 agents, 5% initially infected with random recovery timers drawn from [5, 15] days. Run for 30 days and print the infected count each day.

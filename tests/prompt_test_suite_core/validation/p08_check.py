@@ -4,9 +4,9 @@ from _helpers import load_stdout, find_first_number, ok, fail
 
 stdout = load_stdout(sys.argv[1])
 
-s = find_first_number(stdout, r"(final\s+)?S\b")
-i = find_first_number(stdout, r"(final\s+)?I\b")
-r = find_first_number(stdout, r"(final\s+)?R\b")
+s = find_first_number(stdout, r"(?:final\s+)?S\b")
+i = find_first_number(stdout, r"(?:final\s+)?I\b")
+r = find_first_number(stdout, r"(?:final\s+)?R\b")
 
 if s is None or i is None or r is None:
     fail(f"could not parse Final S/I/R from output (S={s}, I={i}, R={r})")
