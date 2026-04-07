@@ -2,54 +2,77 @@
 # run_suite.sh — two-phase iterative test suite with smoke gate
 #
 # Phase 1 (SMOKE): run a small representative subset with retry.
-#   - If smoke falls below threshold, stop and report failure.
+#   If smoke falls below threshold, stop and report failure.
 # Phase 2 (FULL):  run the remaining prompts with retry.
-#   - Results from both phases are combined into a final report.
+#   Results from both phases are combined into a final report.
 #
 # Usage:
-#   ./run_suite.sh [--server URL] [--python PATH] [--max-iter N] [--smoke-threshold N]
+#   ./run_suite.sh [--suite measles|core] [--server URL] [--python PATH]
+#                  [--max-iter N] [--smoke-threshold N] [--force]
 #
-# Defaults:
-#   --server           http://localhost:9766/mcp
-#   --python           /usr/bin/python3.11
-#   --max-iter         3
-#   --smoke-threshold  5   (out of 6 smoke prompts must pass to continue)
+# Suite defaults:
+#   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite/
+#   core:    --server http://localhost:9765/mcp  suite-dir prompt_test_suite_core/
 
 set -uo pipefail
 
-SERVER="http://localhost:9766/mcp"
+# ── Defaults ─────────────────────────────────────────────────────────────────
+SUITE="measles"
+SERVER=""          # set after parsing --suite
 PYTHON="/usr/bin/python3.11"
 MAX_ITER=3
 SMOKE_THRESHOLD=5
+FORCE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --suite)            SUITE="$2";            shift 2 ;;
     --server)           SERVER="$2";           shift 2 ;;
     --python)           PYTHON="$2";           shift 2 ;;
     --max-iter)         MAX_ITER="$2";         shift 2 ;;
     --smoke-threshold)  SMOKE_THRESHOLD="$2";  shift 2 ;;
+    --force)            FORCE="--force";       shift 1 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
 
-SMOKE_PROMPTS="p01,p02,p04,p07,p08,p13"
-FULL_PROMPTS="p03,p05,p06,p09,p10,p11,p12,p14,p15,p16,p17,p18,p19,p20"
+# ── Per-suite configuration ───────────────────────────────────────────────────
+case "$SUITE" in
+  measles)
+    SERVER="${SERVER:-http://localhost:9766/mcp}"
+    SUITE_DIR="prompt_test_suite"
+    SMOKE_PROMPTS="p01,p02,p04,p07,p08,p13"
+    FULL_PROMPTS="p03,p05,p06,p09,p10,p11,p12,p14,p15,p16,p17,p18,p19,p20"
+    PASS_THRESHOLD=18
+    ;;
+  core)
+    SERVER="${SERVER:-http://localhost:9765/mcp}"
+    SUITE_DIR="prompt_test_suite_core"
+    SMOKE_PROMPTS="p01,p03,p05,p06,p07,p08"
+    FULL_PROMPTS="p02,p04,p09,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20"
+    PASS_THRESHOLD=18
+    ;;
+  *)
+    echo "Unknown suite: $SUITE (expected 'measles' or 'core')" >&2
+    exit 1
+    ;;
+esac
 
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
-BASE_OUT="prompt_test_suite/output/suite_${TIMESTAMP}"
+BASE_OUT="${SUITE_DIR}/output/suite_${TIMESTAMP}"
 SMOKE_OUT="${BASE_OUT}/smoke"
 FULL_OUT="${BASE_OUT}/full"
 
 mkdir -p "$SMOKE_OUT" "$FULL_OUT"
 
 echo "════════════════════════════════════════════════════════════"
-echo "TEST SUITE  —  $(date)"
+echo "TEST SUITE [${SUITE}]  —  $(date)"
 echo "Server:     $SERVER"
 echo "Max iter:   $MAX_ITER per prompt"
 echo "Output:     $BASE_OUT"
 echo "════════════════════════════════════════════════════════════"
 
-# ── Phase 1: SMOKE ──────────────────────────────────────────────
+# ── Phase 1: SMOKE ────────────────────────────────────────────────────────────
 
 echo ""
 echo "┌─ PHASE 1: SMOKE (${SMOKE_PROMPTS})"
@@ -59,14 +82,15 @@ $PYTHON iterative_test_runner.py \
     --server "$SERVER" \
     --python "$PYTHON" \
     --max-iter "$MAX_ITER" \
+    --suite-dir "$SUITE_DIR" \
     --prompts "$SMOKE_PROMPTS" \
     --out-dir "$SMOKE_OUT" \
     --label "SMOKE" \
+    ${FORCE} \
     2>&1 | tee "${BASE_OUT}/smoke.log"
 
 SMOKE_RC=${PIPESTATUS[0]}
 
-# Parse totals from runner output
 SMOKE_PASSED=$(grep "__TOTALS__" "${BASE_OUT}/smoke.log" | grep -o 'passed=[0-9]*' | cut -d= -f2 || echo 0)
 SMOKE_TOTAL=$(grep "__TOTALS__" "${BASE_OUT}/smoke.log" | grep -o 'total=[0-9]*' | cut -d= -f2 || echo 6)
 
@@ -101,7 +125,7 @@ fi
 
 echo "✅ SMOKE GATE PASSED — continuing to full suite"
 
-# ── Phase 2: FULL (remaining prompts) ───────────────────────────
+# ── Phase 2: FULL (remaining prompts) ────────────────────────────────────────
 
 echo ""
 echo "┌─ PHASE 2: FULL (${FULL_PROMPTS})"
@@ -111,9 +135,11 @@ $PYTHON iterative_test_runner.py \
     --server "$SERVER" \
     --python "$PYTHON" \
     --max-iter "$MAX_ITER" \
+    --suite-dir "$SUITE_DIR" \
     --prompts "$FULL_PROMPTS" \
     --out-dir "$FULL_OUT" \
     --label "FULL" \
+    ${FORCE} \
     2>&1 | tee "${BASE_OUT}/full.log"
 
 FULL_RC=${PIPESTATUS[0]}
@@ -124,7 +150,7 @@ FULL_TOTAL=$(grep "__TOTALS__" "${BASE_OUT}/full.log" | grep -o 'total=[0-9]*' |
 echo ""
 echo "└─ FULL RESULT: ${FULL_PASSED}/${FULL_TOTAL} passed"
 
-# ── Combined report ──────────────────────────────────────────────
+# ── Combined report ───────────────────────────────────────────────────────────
 
 echo ""
 echo "════════════════════════════════════════════════════════════"
@@ -143,7 +169,7 @@ for path in sys.argv[1:]:
 
 results.sort(key=lambda r: r["label"])
 
-passed_1    = [r for r in results if r["passed"] and r["passed_on_attempt"] == 1]
+passed_1     = [r for r in results if r["passed"] and r["passed_on_attempt"] == 1]
 passed_retry = [r for r in results if r["passed"] and r.get("passed_on_attempt", 0) > 1]
 never        = [r for r in results if not r["passed"]]
 
@@ -154,10 +180,7 @@ for r in results:
     atts = r.get("passed_on_attempt")
     att_str = f"{atts}/{r['attempts_taken']}" if r["passed"] else f"-/{r['attempts_taken']}"
     seq = r.get("error_sequence", [])
-    if r["passed"]:
-        seq_str = " → ".join(seq[:-1] + ["✅"])
-    else:
-        seq_str = " → ".join(seq)
+    seq_str = " → ".join(seq[:-1] + ["✅"]) if r["passed"] else " → ".join(seq)
     print(f"{r['label']:<8} {status:<8} {att_str:<10} {seq_str}")
 
 print("─" * 70)
@@ -179,7 +202,7 @@ echo ""
 echo "Overall: ${TOTAL_PASSED}/${TOTAL_ALL} passed"
 echo "Output:  ${BASE_OUT}"
 
-if [ $TOTAL_PASSED -ge 18 ]; then
+if [ $TOTAL_PASSED -ge $PASS_THRESHOLD ]; then
     exit 0
 else
     exit 1
