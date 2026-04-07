@@ -78,7 +78,24 @@ if [ "${SMOKE_PASSED:-0}" -lt "$SMOKE_THRESHOLD" ]; then
     echo "❌ SMOKE GATE FAILED (${SMOKE_PASSED}/${SMOKE_TOTAL} < threshold ${SMOKE_THRESHOLD})"
     echo "   Skipping full suite. Fix smoke failures before proceeding."
     echo ""
-    print_combined_report "$BASE_OUT" "$SMOKE_OUT" "" 6
+    python3.11 - "$SMOKE_OUT/iterative_summary.json" << 'PYEOF'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+if not p.exists():
+    print("(no smoke summary available)")
+    sys.exit(0)
+results = json.loads(p.read_text())
+results.sort(key=lambda r: r["label"])
+print(f"{'Prompt':<8} {'Result':<8} {'Attempts':<10} {'Error sequence'}")
+print("─" * 70)
+for r in results:
+    status = "PASS" if r["passed"] else "FAIL"
+    att_str = f"{r['passed_on_attempt']}/{r['attempts_taken']}" if r["passed"] else f"-/{r['attempts_taken']}"
+    seq = r.get("error_sequence", [])
+    seq_str = " → ".join(seq[:-1] + ["✅"]) if r["passed"] else " → ".join(seq)
+    print(f"{r['label']:<8} {status:<8} {att_str:<10} {seq_str}")
+PYEOF
     exit 1
 fi
 
