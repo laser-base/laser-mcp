@@ -40,7 +40,7 @@ case "$SERVICE" in
     BETA_DEPLOYMENT="jenner-measles-mcp-beta"
     ;;
   core)
-    IMAGE_NAME="laser/jenner-mcp"
+    IMAGE_NAME="jenner-mcp"
     PROD_DEPLOYMENT="jenner-mcp-prod"
     BETA_DEPLOYMENT="jenner-mcp-beta"
     ;;
