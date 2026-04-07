@@ -91,11 +91,11 @@ if [[ -n "$CONTINUE_DIR" && "$PHASE" == "full" ]]; then
         echo "ERROR: --continue dir has no smoke/iterative_summary.json: ${SMOKE_OUT}" >&2
         exit 1
     fi
-    SMOKE_PASSED=$(python3 -c "
+    SMOKE_PASSED=$($PYTHON -c "
 import json; r=json.loads(open('${SMOKE_OUT}/iterative_summary.json').read())
 print(sum(1 for x in r if x['passed']))
 ")
-    SMOKE_TOTAL=$(python3 -c "
+    SMOKE_TOTAL=$($PYTHON -c "
 import json; r=json.loads(open('${SMOKE_OUT}/iterative_summary.json').read())
 print(len(r))
 ")
