@@ -5,6 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: jenner-mcp:latest
     container_name: jenner-mcp
     ports:
         - "${PORT_CORE:-9765}:8000"

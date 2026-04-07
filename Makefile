@@ -142,12 +142,18 @@ ingest-all: ingest-core ingest-measles
 	@echo "Both vectorstores built successfully!"
 
 # Build Docker images
+# Override on command line: make build-core LASER_CORE_DOCS_VERSION=1.0.1
+LASER_CORE_DOCS_VERSION ?= unknown
+
 build-core:
 	@echo "Building core LASER Docker image..."
+	$(eval _SHA := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown"))
 	docker compose build \
-		--build-arg SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown") \
+		--build-arg SERVER_VERSION=$(_SHA) \
+		--build-arg LASER_CORE_DOCS_VERSION=$(LASER_CORE_DOCS_VERSION) \
 		laser-mcp
-	@echo "Core image built (SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown))."
+	docker tag jenner-mcp:latest jenner-mcp:$(_SHA)
+	@echo "Core image built: jenner-mcp:latest  jenner-mcp:$(_SHA)  (laser-core docs: $(LASER_CORE_DOCS_VERSION))"
 
 build-measles:
 	@echo "Building measles Docker image..."
@@ -172,7 +178,7 @@ run-core: _check-env
 		exit 1; \
 	fi
 	@echo "Starting jenner-mcp daemon on port $(PORT_CORE)..."
-	PORT_CORE=$(PORT_CORE) docker compose up -d --build laser-mcp
+	PORT_CORE=$(PORT_CORE) docker compose up -d laser-mcp
 	@echo "jenner-mcp running. Logs: make logs-core"
 
 run-measles: _check-env
@@ -181,12 +187,12 @@ run-measles: _check-env
 		exit 1; \
 	fi
 	@echo "Starting jenner-measles-mcp daemon on port $(PORT_MEASLES)..."
-	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build jenner-measles-mcp
+	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d jenner-measles-mcp
 	@echo "jenner-measles-mcp running. Logs: make logs-measles"
 
 run-all: _check-env
 	@echo "Starting all MCP daemons..."
-	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build
+	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d
 	@echo "All services running."
 
 # Stop containers
