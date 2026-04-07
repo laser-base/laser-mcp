@@ -21,7 +21,7 @@ async def main(server_url: str):
             async with ClientSession(r, w) as s:
                 await s.initialize()
                 result = await s.call_tool("version_info", {})
-                if result.structuredContent:
+                if result.structuredContent is not None:
                     print(json.dumps(result.structuredContent))
                     return 0
     except Exception as e:
