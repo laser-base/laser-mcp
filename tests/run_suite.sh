@@ -55,7 +55,7 @@ echo ""
 echo "┌─ PHASE 1: SMOKE (${SMOKE_PROMPTS})"
 echo ""
 
-python3.11 iterative_test_runner.py \
+$PYTHON iterative_test_runner.py \
     --server "$SERVER" \
     --python "$PYTHON" \
     --max-iter "$MAX_ITER" \
@@ -78,7 +78,7 @@ if [ "${SMOKE_PASSED:-0}" -lt "$SMOKE_THRESHOLD" ]; then
     echo "❌ SMOKE GATE FAILED (${SMOKE_PASSED}/${SMOKE_TOTAL} < threshold ${SMOKE_THRESHOLD})"
     echo "   Skipping full suite. Fix smoke failures before proceeding."
     echo ""
-    python3.11 - "$SMOKE_OUT/iterative_summary.json" << 'PYEOF'
+    $PYTHON - "$SMOKE_OUT/iterative_summary.json" << 'PYEOF'
 import json, sys
 from pathlib import Path
 p = Path(sys.argv[1])
@@ -107,7 +107,7 @@ echo ""
 echo "┌─ PHASE 2: FULL (${FULL_PROMPTS})"
 echo ""
 
-python3.11 iterative_test_runner.py \
+$PYTHON iterative_test_runner.py \
     --server "$SERVER" \
     --python "$PYTHON" \
     --max-iter "$MAX_ITER" \
@@ -131,7 +131,7 @@ echo "════════════════════════�
 echo "COMBINED REPORT"
 echo "════════════════════════════════════════════════════════════"
 
-python3.11 - "$SMOKE_OUT/iterative_summary.json" "$FULL_OUT/iterative_summary.json" << 'PYEOF'
+$PYTHON - "$SMOKE_OUT/iterative_summary.json" "$FULL_OUT/iterative_summary.json" << 'PYEOF'
 import json, sys
 from pathlib import Path
 
