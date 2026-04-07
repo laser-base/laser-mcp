@@ -11,11 +11,16 @@ Two MCP servers are provided:
 | `jenner-mcp` | `jenner-mcp` | 9765 | General LASER core documentation |
 | `jenner-measles-mcp` | `jenner-measles-mcp` | 9766 | Measles-specific documentation |
 
-Each server exposes three tools:
-- **`search(query)`** — semantic search over the indexed documentation
-- **`generate_code(prompt)`** — generates laser-measles Python code using retrieved context + GPT
-- **`version_info()`** — returns server version, model, and vectorstore metadata
+Server toolsets differ by target:
 
+- **`jenner-mcp`**
+  - **`search(query)`** — semantic search over the indexed LASER core documentation
+  - **`generate_code(prompt)`** — generates `laser-core` Python code using retrieved context + GPT
+
+- **`jenner-measles-mcp`**
+  - **`search(query)`** — semantic search over the indexed measles documentation
+  - **`generate_code(prompt)`** — generates `laser-measles` Python code using retrieved context + GPT
+  - **`version_info()`** — returns server version, model, and vectorstore metadata
 ## Prerequisites
 
 - Python 3.11
