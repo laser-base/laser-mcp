@@ -1,1 +1,1 @@
-Refactor the infection and recovery processes into separate components (classes with step functions) and run them sequentially each timestep.
+Refactor the infection and recovery processes into separate components (classes with step functions) and run them sequentially each timestep. Use 1,000 agents, 1% initially infected, infection probability 0.05, recovery probability 0.02. Run for 50 timesteps and print "Final S: <n>  I: <n>  R: <n>" at the end.

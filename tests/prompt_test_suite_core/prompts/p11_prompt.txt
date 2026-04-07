@@ -1,1 +1,1 @@
-Assign each agent to a node (`node_id`) and compute infection dynamics independently per node.
+Assign each agent to a node (`node_id`) and compute infection dynamics independently per node. Use 1,000 agents across 5 nodes, infection probability 0.1, run for 20 timesteps. Print the total infected count per node at the final timestep in the format "Node <i>: <n> infected".

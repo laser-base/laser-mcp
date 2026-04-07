@@ -1,1 +1,1 @@
-Extend the model to include births and deaths. Agents should have a birth time and a death time, and only active agents participate in disease dynamics.
+Extend the model to include births and deaths. Agents should have a birth time and a death time, and only active agents participate in disease dynamics. Use 1,000 agents with random death times drawn uniformly from [50, 200] timesteps. Run for 100 timesteps and print "Tick <t>: <n> active agents" every 10 timesteps.

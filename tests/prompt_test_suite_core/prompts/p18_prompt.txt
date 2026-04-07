@@ -1,1 +1,1 @@
-Add functionality to save the simulation state to disk and reload it, then continue the simulation from that state.
+Add functionality to save the simulation state to disk and reload it, then continue the simulation from that state. Use 1,000 agents with a `state` property (int32). Run 10 timesteps, save to a file, reload, run 10 more timesteps. Print "Saved count: <n>", "Loaded count: <n>", and "Final count: <n>" where count is the number of active (count attribute) agents each time.
