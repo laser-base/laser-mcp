@@ -165,6 +165,22 @@ build-measles:
 build-all: build-core build-measles
 	@echo "Both images built."
 
+# Push images to registry
+# Usage: make push-core TAG=v0.4.7a   make push-measles TAG=v0.4.6e
+REGISTRY ?= idm-docker-staging.packages.idmod.org
+
+push-core:
+	@if [ -z "$(TAG)" ]; then echo "ERROR: TAG is required. Usage: make push-core TAG=v0.4.7a"; exit 1; fi
+	docker tag jenner-mcp:latest $(REGISTRY)/laser/jenner-mcp:$(TAG)
+	docker push $(REGISTRY)/laser/jenner-mcp:$(TAG)
+	@echo "Pushed $(REGISTRY)/laser/jenner-mcp:$(TAG)"
+
+push-measles:
+	@if [ -z "$(TAG)" ]; then echo "ERROR: TAG is required. Usage: make push-measles TAG=v0.4.6e"; exit 1; fi
+	docker tag jenner-measles-mcp:latest $(REGISTRY)/jenner-measles-mcp:$(TAG)
+	docker push $(REGISTRY)/jenner-measles-mcp:$(TAG)
+	@echo "Pushed $(REGISTRY)/jenner-measles-mcp:$(TAG)"
+
 # Run MCP servers as Docker daemons
 _check-env:
 	@if [ ! -f ".env" ] || ! grep -q "OPENAI_API_KEY" .env; then \

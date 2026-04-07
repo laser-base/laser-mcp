@@ -2,42 +2,53 @@
 # promote.sh — promote a validated beta image tag to the prod deployment
 #
 # Usage:
-#   ./promote.sh [--kubeconfig <path>] [<image-tag>]
+#   ./promote.sh [--service measles|core] [--kubeconfig <path>] [<image-tag>]
 #
 # If <image-tag> is omitted, the tag currently running on beta is used.
 #
-# Example:
-#   ./promote.sh               # promote whatever beta is running
-#   ./promote.sh v1.2.3        # promote a specific tag
+# Examples:
+#   ./promote.sh                          # promote measles beta → prod
+#   ./promote.sh v1.2.3                   # promote measles, specific tag
+#   ./promote.sh --service core           # promote core beta → prod
+#   ./promote.sh --service core v0.4.7a   # promote core, specific tag
 #   ./promote.sh --kubeconfig /path/to/kube.conf v1.2.3
-#
-# What it does:
-#   1. Resolves the tag (from argument or beta deployment)
-#   2. Sets the image on jenner-measles-mcp-prod to that tag
-#   3. Waits for the rollout to complete (zero-downtime rolling update)
-#   4. Prints the current image running in prod for confirmation
 #
 # Rollback (if something goes wrong after promotion):
 #   kubectl rollout undo deployment/jenner-measles-mcp-prod -n laser-ai
+#   kubectl rollout undo deployment/jenner-mcp-prod -n laser-ai
 
 set -euo pipefail
 
 NAMESPACE="laser-ai"
 REGISTRY="idm-docker-staging.packages.idmod.org"
-IMAGE_NAME="jenner-measles-mcp"
-PROD_DEPLOYMENT="jenner-measles-mcp-prod"
-BETA_DEPLOYMENT="jenner-measles-mcp-beta"
+SERVICE="measles"
 KUBECONFIG_PATH="${KUBECONFIG:-$(dirname "$0")/kube.conf}"
-
 TAG=""
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --kubeconfig)
-      KUBECONFIG_PATH="$2"; shift 2 ;;
-    *)
-      TAG="$1"; shift ;;
+    --service)     SERVICE="$2";         shift 2 ;;
+    --kubeconfig)  KUBECONFIG_PATH="$2"; shift 2 ;;
+    *)             TAG="$1";             shift ;;
   esac
 done
+
+case "$SERVICE" in
+  measles)
+    IMAGE_NAME="jenner-measles-mcp"
+    PROD_DEPLOYMENT="jenner-measles-mcp-prod"
+    BETA_DEPLOYMENT="jenner-measles-mcp-beta"
+    ;;
+  core)
+    IMAGE_NAME="laser/jenner-mcp"
+    PROD_DEPLOYMENT="jenner-mcp-prod"
+    BETA_DEPLOYMENT="jenner-mcp-beta"
+    ;;
+  *)
+    echo "Unknown service: $SERVICE (expected 'measles' or 'core')" >&2
+    exit 1
+    ;;
+esac
 
 if [[ -z "$TAG" ]]; then
   echo "==> No tag specified -- reading current beta image..."
@@ -49,7 +60,7 @@ if [[ -z "$TAG" ]]; then
 fi
 
 FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}:${TAG}"
-CONTAINER_NAME="${PROD_DEPLOYMENT}"   # container name inside the pod spec
+CONTAINER_NAME="${PROD_DEPLOYMENT}"
 
 echo "==> Checking beta is running the same tag..."
 BETA_IMAGE=$(KUBECONFIG="$KUBECONFIG_PATH" kubectl get deployment "$BETA_DEPLOYMENT" \
