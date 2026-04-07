@@ -58,14 +58,21 @@ def main():
 
     python = args.python
     any_wrong = False
-    is_smoke = run_dir.name.startswith("smoke_")
+    # Partial-run directories only cover a subset of prompts — missing logs are expected.
+    # Old layout: smoke_<ts>/  (run_dir.name starts with "smoke_")
+    # New layout: suite_<ts>/smoke/ or suite_<ts>/full/  (run_dir.name in {"smoke","full"})
+    is_partial = (
+        run_dir.name.startswith("smoke_")
+        or run_dir.name in ("smoke", "full")
+        or run_dir.parent.name.startswith("suite_")
+    )
 
     for i in range(1, N_PROMPTS + 1):
         label = f"p{i:02d}"
         log_path = run_dir / f"{label}.log"
         if not log_path.exists():
-            if is_smoke:
-                continue  # smoke runs only cover a subset — missing is expected
+            if is_partial:
+                continue  # partial runs only cover a subset — missing is expected
             print(f"{'MISSING':<10} {label}   (no log file)")
             any_wrong = True
             continue
