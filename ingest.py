@@ -5,8 +5,8 @@ import json
 import os
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from langchain_community.document_loaders import PyPDFLoader, BSHTMLLoader
-from langchain_community.document_loaders import TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter, MarkdownHeaderTextSplitter
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
@@ -35,7 +35,7 @@ def ingest(source_path="laser.pdf", persist_dir="vectorstore"):
             ],
             strip_headers=False,
         )
-        raw = open(source_path, encoding="utf-8").read()
+        raw = Path(source_path).read_text(encoding="utf-8")
         docs = header_splitter.split_text(raw)
         print(f"Loaded {len(docs)} sections")
 
