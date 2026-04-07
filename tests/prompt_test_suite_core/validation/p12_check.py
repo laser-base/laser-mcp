@@ -1,20 +1,40 @@
-"""p12: multiple nodes with different sizes — track infections per node over time."""
+"""p12: multi-node infections tracked over time — CSV with tick/node/infected columns."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, find_numbers, ok, fail
+from _helpers import load_stdout, ok, fail
+from pathlib import Path
 import re
 
+out_path = Path(sys.argv[1])
 stdout = load_stdout(sys.argv[1])
 
-# Should mention nodes and infection counts
-node_lines = [l for l in stdout.splitlines()
-              if re.search(r"node\s*\d+", l, re.IGNORECASE)]
+if not re.search(r"node_infections\.csv", stdout, re.IGNORECASE):
+    fail("'node_infections.csv' not mentioned in output")
 
-if len(node_lines) < 2:
-    fail(f"expected per-node infection tracking lines, got {len(node_lines)}")
+csv_path = out_path.parent / "node_infections.csv"
+if not csv_path.exists():
+    fail(f"node_infections.csv not found at {csv_path}")
 
-# Check some numeric data exists
-all_nums = find_numbers(stdout)
-if len(all_nums) < 4:
-    fail("too few numbers in output — expected multi-node infection time series")
+# Parse CSV and validate structure
+lines = csv_path.read_text().strip().splitlines()
+if len(lines) < 2:
+    fail(f"CSV has only {len(lines)} lines — expected header + data rows")
 
-ok(f"{len(node_lines)} node lines found in output")
+header = lines[0].lower()
+if "tick" not in header or "node" not in header or "infected" not in header:
+    fail(f"CSV header missing required columns: {lines[0]}")
+
+# Should have 5 nodes × 30 ticks = 150 data rows
+data_rows = len(lines) - 1
+if data_rows < 10:
+    fail(f"only {data_rows} data rows — expected at least 10 (5 nodes × some ticks)")
+
+# Check that infected counts are non-negative numbers
+try:
+    infected_col = header.split(",").index("infected")
+    values = [float(l.split(",")[infected_col]) for l in lines[1:6]]
+    if any(v < 0 for v in values):
+        fail(f"negative infected count in CSV: {values}")
+except (ValueError, IndexError) as e:
+    fail(f"could not parse infected column: {e}")
+
+ok(f"node_infections.csv: {data_rows} rows, header={lines[0]}")

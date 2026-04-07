@@ -1,1 +1,1 @@
-Create multiple nodes with different population sizes and distribute agents accordingly. Track infections per node over time.
+Create multiple nodes with different population sizes and distribute agents accordingly. Track infections per node over time. Use 5 nodes with populations [200, 300, 150, 250, 100], infection probability 0.05, run for 30 timesteps. Write results to "node_infections.csv" with columns: tick, node, infected. Print "Results saved to node_infections.csv" when done.

@@ -1,1 +1,1 @@
-Add migration where agents randomly move between nodes each timestep. Infection should follow agents.
+Add migration where agents randomly move between nodes each timestep. Infection should follow agents. Use 5 nodes, 1,000 agents total, migration rate 0.05, infection probability 0.1, run for 50 timesteps. Write per-node infected counts to "migration_results.csv" with columns: tick, node, infected. Print "Results saved to migration_results.csv" when done.
