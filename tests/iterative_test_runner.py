@@ -143,9 +143,9 @@ async def one_attempt(
 
     try:
         run_result = subprocess.run(
-            [python, str(code_path)],
+            [python, str(code_path.resolve())],
             capture_output=True, text=True, timeout=180,
-            cwd=out_dir,
+            cwd=str(out_dir.resolve()),
         )
         stdout, stderr, returncode = run_result.stdout, run_result.stderr, run_result.returncode
     except subprocess.TimeoutExpired as e:
