@@ -16,10 +16,16 @@ lines = [l for l in stdout.splitlines() if re.search(r"\d", l) and not re.search
 
 # If stdout has useful data, validate it
 if len(lines) >= 10:
-    numbers = find_numbers(lines[-1])
-    if not numbers:
-        fail("no fraction found on final output line")
-    last_frac = numbers[-1]
+    # Extract all fractions (0.xx values) from the last line — avoid "state 1" etc.
+    import re as _re
+    fracs_on_last = [float(m) for m in _re.findall(r"0\.\d+", lines[-1])]
+    if not fracs_on_last:
+        # Fall back to first number on line that looks like a fraction
+        numbers = find_numbers(lines[-1])
+        fracs_on_last = [n for n in numbers if 0.0 < n < 1.0]
+    if not fracs_on_last:
+        fail("no fraction (0.xx) found on final output line")
+    last_frac = fracs_on_last[0]
     if not (0.35 <= last_frac <= 0.65):
         fail(f"final fraction = {last_frac:.3f}, expected near 0.5 (equilibrium)")
     ok(f"{len(lines)} timestep lines, final fraction = {last_frac:.3f}")

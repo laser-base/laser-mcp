@@ -1,1 +1,1 @@
-Assign each agent a lifespan based on a survival distribution and remove (deactivate) agents when they reach their death time.
+Assign each agent a lifespan drawn from an exponential or uniform survival distribution and remove (squash) agents when they reach their death time. Use 1,000 agents, run for 100 timesteps. Print "Alive at tick <t>: <n>" every 10 timesteps so we can see the population shrink.
