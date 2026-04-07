@@ -16,6 +16,10 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
 
+# Pass via: docker build --build-arg SERVER_VERSION=$(git rev-parse --short HEAD)
+ARG SERVER_VERSION=unknown
+ENV SERVER_VERSION=${SERVER_VERSION}
+
 # Expose port
 EXPOSE 8000
 

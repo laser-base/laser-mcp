@@ -8,6 +8,9 @@ from langchain_community.embeddings import OpenAIEmbeddings
 import openai
 import os
 
+SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
+GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-4o")
+
 # Create FastAPI app and MCP server from it
 app = FastAPI()
 mcp = FastMCP.from_fastapi(
@@ -17,17 +20,27 @@ mcp = FastMCP.from_fastapi(
 )
 
 @mcp.tool
+def version_info() -> dict:
+    """Return server identity: version, generation model, and vectorstore size."""
+    db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
+    return {
+        "server_version": SERVER_VERSION,
+        "generation_model": GENERATION_MODEL,
+        "vectorstore_name": "vectorstore",
+        "vectorstore_chunk_count": db.index.ntotal,
+    }
+
+@mcp.tool
 def generate_code(prompt: str) -> dict:
     """Generate Python code based on retrieved context."""
     db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
     docs = db.similarity_search(prompt, k=5)
     context = "\n\n".join(doc.page_content for doc in docs)
 
-    openai.api_key = os.getenv("OPENAI_API_KEY")
     client = openai.OpenAI()
 
     completion = client.chat.completions.create(
-        model="gpt-4o",
+        model=GENERATION_MODEL,
         messages=[
             {"role": "system", "content": "You are a LASER modeling assistant. Use the context below to write clean, modular Python code using the laser-core library. Use LASER design patterns wherever possible including LaserFrames, Components, and PropertySets. Exploit sample code wherever possible."},
             {"role": "user", "content": f"Context:\n{context}\n\nPrompt: {prompt}"}

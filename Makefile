@@ -144,8 +144,10 @@ ingest-all: ingest-core ingest-measles
 # Build Docker images
 build-core:
 	@echo "Building core LASER Docker image..."
-	docker compose build laser-mcp
-	@echo "Core image built."
+	docker compose build \
+		--build-arg SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown") \
+		laser-mcp
+	@echo "Core image built (SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown))."
 
 build-measles:
 	@echo "Building measles Docker image..."
