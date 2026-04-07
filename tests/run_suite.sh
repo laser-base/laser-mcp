@@ -202,7 +202,8 @@ $PYTHON iterative_test_runner.py \
 FULL_RC=${PIPESTATUS[0]}
 
 FULL_PASSED=$(grep "__TOTALS__" "${BASE_OUT}/full.log" | grep -o 'passed=[0-9]*' | cut -d= -f2 || echo 0)
-FULL_TOTAL=$(grep "__TOTALS__" "${BASE_OUT}/full.log" | grep -o 'total=[0-9]*' | cut -d= -f2 || echo 14)
+_FULL_EXPECTED=$(tr ',' '\n' <<< "$FULL_PROMPTS" | grep -c .)
+FULL_TOTAL=$(grep "__TOTALS__" "${BASE_OUT}/full.log" | grep -o 'total=[0-9]*' | cut -d= -f2 || echo "$_FULL_EXPECTED")
 
 echo ""
 echo "└─ FULL RESULT: ${FULL_PASSED}/${FULL_TOTAL} passed"
