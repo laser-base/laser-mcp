@@ -12,6 +12,8 @@ SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
 GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-4o")
 LASER_CORE_DOCS_VERSION = os.environ.get("LASER_CORE_DOCS_VERSION", "unknown")
 
+db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
+
 # Create FastAPI app and MCP server from it
 app = FastAPI()
 mcp = FastMCP.from_fastapi(
@@ -23,7 +25,6 @@ mcp = FastMCP.from_fastapi(
 @mcp.tool
 def version_info() -> dict:
     """Return server identity: version, generation model, and vectorstore size."""
-    db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
     return {
         "server_version": SERVER_VERSION,
         "generation_model": GENERATION_MODEL,
@@ -35,7 +36,6 @@ def version_info() -> dict:
 @mcp.tool
 def generate_code(prompt: str) -> dict:
     """Generate Python code based on retrieved context."""
-    db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
     docs = db.similarity_search(prompt, k=5)
     context = "\n\n".join(doc.page_content for doc in docs)
 
@@ -69,7 +69,6 @@ def generate_code(prompt: str) -> dict:
 @mcp.tool
 def search(query: str) -> dict:
     """Search relevant documents for a given query."""
-    db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
     docs = db.similarity_search(query, k=5)
     return {"results": [doc.page_content for doc in docs]}
 
