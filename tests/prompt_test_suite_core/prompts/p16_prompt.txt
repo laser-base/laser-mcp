@@ -1,0 +1,1 @@
+Assign each agent a lifespan based on a survival distribution and remove (deactivate) agents when they reach their death time.

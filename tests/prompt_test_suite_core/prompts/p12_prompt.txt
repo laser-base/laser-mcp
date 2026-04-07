@@ -1,0 +1,1 @@
+Create multiple nodes with different population sizes and distribute agents accordingly. Track infections per node over time.

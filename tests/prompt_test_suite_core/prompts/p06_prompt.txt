@@ -1,0 +1,1 @@
+Extend the previous model to include recovery (state 2). Infected individuals recover after a fixed number of timesteps.

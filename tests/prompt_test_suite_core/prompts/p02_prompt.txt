@@ -1,0 +1,1 @@
+Build a simulation where each agent has a `counter` that increments by 1 every timestep for 10 timesteps. Print the final average counter.

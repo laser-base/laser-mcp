@@ -1,0 +1,1 @@
+Extend the model to include births and deaths. Agents should have a birth time and a death time, and only active agents participate in disease dynamics.

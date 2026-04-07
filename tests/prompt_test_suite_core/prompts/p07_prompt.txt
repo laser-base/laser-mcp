@@ -1,0 +1,1 @@
+Modify the infection model so that each infected agent has an individual recovery timer rather than a fixed duration.

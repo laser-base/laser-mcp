@@ -1,0 +1,1 @@
+Create a minimal agent-based model with 1,000 agents and a single property called `state`. Initialize everyone to 0 and print the mean value.

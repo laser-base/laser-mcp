@@ -1,0 +1,1 @@
+Implement a method that removes (squashes) recovered or inactive agents from the active population while preserving summary statistics.

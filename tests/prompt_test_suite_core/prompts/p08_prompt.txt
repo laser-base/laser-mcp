@@ -1,0 +1,1 @@
+Refactor the infection and recovery processes into separate components (classes with step functions) and run them sequentially each timestep.

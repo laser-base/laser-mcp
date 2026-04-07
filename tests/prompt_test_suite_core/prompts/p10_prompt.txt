@@ -1,0 +1,1 @@
+Add additional agent properties like `age` and `susceptibility`, and make infection probability depend on susceptibility.
