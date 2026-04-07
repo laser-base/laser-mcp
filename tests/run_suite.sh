@@ -75,6 +75,12 @@ case "$SUITE" in
     ;;
 esac
 
+# When running --phase full without --continue, run all 20 prompts (not just the non-smoke ones)
+ALL_PROMPTS="${SMOKE_PROMPTS},${FULL_PROMPTS}"
+if [[ "$PHASE" == "full" && -z "$CONTINUE_DIR" ]]; then
+    FULL_PROMPTS="$ALL_PROMPTS"
+fi
+
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 BASE_OUT="${SUITE_DIR}/output/suite_${TIMESTAMP}"
 FULL_OUT="${BASE_OUT}/full"
@@ -117,7 +123,7 @@ if [[ "$PHASE" == "full" ]]; then
 else
 
 echo ""
-echo "┌─ PHASE 1: SMOKE (${SMOKE_PROMPTS})"
+echo "┌─ SMOKE (${SMOKE_PROMPTS})"
 echo ""
 
 $PYTHON iterative_test_runner.py \
@@ -179,7 +185,7 @@ fi
 # ── Phase 2: FULL (remaining prompts) ────────────────────────────────────────
 
 echo ""
-echo "┌─ PHASE 2: FULL (${FULL_PROMPTS})"
+echo "┌─ FULL (${FULL_PROMPTS})"
 echo ""
 
 $PYTHON iterative_test_runner.py \
