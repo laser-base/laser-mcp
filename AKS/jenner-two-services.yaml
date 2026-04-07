@@ -183,6 +183,9 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
+          env:
+            - name: GENERATION_MODEL
+              value: "gpt-5-mini"
           envFrom:
             - secretRef:
                 name: jenner-secrets
@@ -246,6 +249,9 @@ spec:
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
+          env:
+            - name: GENERATION_MODEL
+              value: "gpt-5-mini"
           envFrom:
             - secretRef:
                 name: jenner-secrets

@@ -5,6 +5,10 @@
         status logs-core logs-measles \
         clean clean-all _build-ingest-image
 
+# Path to the combined markdown produced by laser-measles `make docs-jenner`
+# Override on the command line: make ingest-measles COMBINED_MD=/path/to/combined_mkdocs.md
+COMBINED_MD ?= combined_mkdocs.md
+
 # Python and virtual environment settings
 PYTHON := python3.11
 VENV := venv
@@ -28,7 +32,9 @@ help:
 	@echo ""
 	@echo "Build Vectorstores (runs in Docker - no local venv required):"
 	@echo "  make ingest-core    - Build core LASER vectorstore (laser.pdf -> vectorstore/)"
-	@echo "  make ingest-measles - Build measles vectorstore (laser-measles.pdf -> vectorstore_measles/)"
+	@echo "  make ingest-measles - Build measles vectorstore (combined_mkdocs.md -> vectorstore_measles/)"
+	@echo "                        Source: run 'make docs-jenner' in laser-measles, then pass"
+	@echo "                        COMBINED_MD=/path/to/dist/combined_mkdocs.md"
 	@echo "  make ingest-all     - Build both vectorstores"
 	@echo ""
 	@echo "Build Docker Images:"
@@ -110,18 +116,24 @@ ingest-core: _build-ingest-image
 		laser-ingest python ingest.py laser.pdf vectorstore
 	@echo "Core vectorstore built at vectorstore/"
 
-# Build measles vectorstore
+# Build measles vectorstore from combined markdown
+# Source: dist/combined_mkdocs.md produced by laser-measles `make docs-jenner`
+# Usage:
+#   make ingest-measles                                          # uses ./combined_mkdocs.md
+#   make ingest-measles COMBINED_MD=/path/to/combined_mkdocs.md
 ingest-measles: _build-ingest-image
-	@echo "Building measles LASER vectorstore (laser-measles.pdf)..."
-	@if [ ! -f "laser-measles.pdf" ]; then \
-		echo "ERROR: laser-measles.pdf not found!"; \
+	@echo "Building measles vectorstore from: $(COMBINED_MD)"
+	@if [ ! -f "$(COMBINED_MD)" ]; then \
+		echo "ERROR: $(COMBINED_MD) not found."; \
+		echo "       Run 'make docs-jenner' in the laser-measles repo first,"; \
+		echo "       then copy or symlink dist/combined_mkdocs.md here (or pass COMBINED_MD=<path>)."; \
 		exit 1; \
 	fi
 	docker run --rm \
 		--env-file .env \
-		-v "$(CURDIR)/laser-measles.pdf:/app/laser-measles.pdf:ro" \
+		-v "$(abspath $(COMBINED_MD)):/app/combined_mkdocs.md:ro" \
 		-v "$(CURDIR)/vectorstore_measles:/app/vectorstore_measles" \
-		laser-ingest python ingest.py laser-measles.pdf vectorstore_measles
+		laser-ingest python ingest.py combined_mkdocs.md vectorstore_measles
 	@echo "Measles vectorstore built at vectorstore_measles/"
 
 # Build both vectorstores

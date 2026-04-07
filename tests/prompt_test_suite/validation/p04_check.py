@@ -4,13 +4,13 @@ from _helpers import load_stdout, find_first_number, ok, fail
 
 stdout = load_stdout(sys.argv[1])
 
-avg = find_first_number(stdout, r"average\s+infectious|mean\s+infectious")
+avg = find_first_number(stdout, r"average\s+(?:\w+\s+)*infectious|mean\s+(?:\w+\s+)*infectious")
 if avg is None:
     fail("no average infectious count found")
 if avg <= 0:
     fail(f"average infectious = {avg}, expected > 0")
 
-max_val = find_first_number(stdout, r"max(?:imum)?\s+infectious")
+max_val = find_first_number(stdout, r"max(?:imum)?(?:\s+\w+)*\s+infectious")
 if max_val is None:
     fail("no maximum infectious count found")
 if max_val <= 0:

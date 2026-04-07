@@ -5,27 +5,64 @@ import json
 import os
 import sys
 from datetime import datetime, timezone
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from pathlib import Path
+from langchain_community.document_loaders import PyPDFLoader, BSHTMLLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter, MarkdownHeaderTextSplitter
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
 
-def ingest(pdf_path="laser.pdf", persist_dir="vectorstore"):
+
+def ingest(source_path="laser.pdf", persist_dir="vectorstore"):
     """
-    Ingest a PDF document and create a FAISS vectorstore.
+    Ingest a PDF, HTML, or Markdown document and create a FAISS vectorstore.
 
     Args:
-        pdf_path: Path to the PDF file to ingest
+        source_path: Path to the source file (.pdf, .html/.htm, or .md/.markdown)
         persist_dir: Directory where the vectorstore will be saved
     """
-    print(f"Loading PDF: {pdf_path}")
-    loader = PyPDFLoader(pdf_path)
-    docs = loader.load()
-    print(f"Loaded {len(docs)} pages")
+    ext = source_path.lower().rsplit(".", 1)[-1]
+    is_markdown = ext in ("md", "markdown")
+    is_html = ext in ("html", "htm")
 
-    print("Splitting documents into chunks...")
-    splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=100)
-    chunks = splitter.split_documents(docs)
+    if is_markdown:
+        print(f"Loading Markdown: {source_path}")
+        # Split on heading boundaries first to keep sections coherent
+        header_splitter = MarkdownHeaderTextSplitter(
+            headers_to_split_on=[
+                ("#",  "h1"),
+                ("##", "h2"),
+                ("###","h3"),
+            ],
+            strip_headers=False,
+        )
+        raw = Path(source_path).read_text(encoding="utf-8")
+        docs = header_splitter.split_text(raw)
+        print(f"Loaded {len(docs)} sections")
+
+        # Then split large sections that exceed chunk_size
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=1200,
+            chunk_overlap=150,
+            separators=["\n```\n", "\n\n", "\n", " "],  # never split mid-fence
+        )
+        chunks = splitter.split_documents(docs)
+
+    elif is_html:
+        print(f"Loading HTML: {source_path}")
+        loader = BSHTMLLoader(source_path, open_encoding="utf-8")
+        docs = loader.load()
+        print(f"Loaded {len(docs)} document(s)")
+        splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=100)
+        chunks = splitter.split_documents(docs)
+
+    else:
+        print(f"Loading PDF: {source_path}")
+        loader = PyPDFLoader(source_path)
+        docs = loader.load()
+        print(f"Loaded {len(docs)} pages")
+        splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=100)
+        chunks = splitter.split_documents(docs)
+
     print(f"Created {len(chunks)} chunks")
 
     print("Creating embeddings and building vectorstore...")
@@ -37,14 +74,14 @@ def ingest(pdf_path="laser.pdf", persist_dir="vectorstore"):
     vectordb.save_local(persist_dir)
     print(f"✓ Vector store successfully saved to {persist_dir}/")
 
-    # Write metadata so the server can report provenance at runtime
     metadata = {
-        "source_pdf": os.path.basename(pdf_path),
+        "source": os.path.basename(source_path),
+        "format": "markdown" if is_markdown else ("html" if is_html else "pdf"),
         "ingest_timestamp": datetime.now(timezone.utc).isoformat(),
-        "page_count": len(docs),
+        "doc_count": len(docs),
         "chunk_count": len(chunks),
-        "chunk_size": 800,
-        "chunk_overlap": 100,
+        "chunk_size": 1200 if is_markdown else 800,
+        "chunk_overlap": 150 if is_markdown else 100,
         "embedding_model": embedding_model,
     }
     metadata_path = os.path.join(persist_dir, "ingest_metadata.json")
@@ -52,18 +89,16 @@ def ingest(pdf_path="laser.pdf", persist_dir="vectorstore"):
         json.dump(metadata, f, indent=2)
     print(f"✓ Ingest metadata written to {metadata_path}")
 
+
 if __name__ == "__main__":
-    # Parse command-line arguments
     if len(sys.argv) == 3:
-        pdf_path = sys.argv[1]
-        persist_dir = sys.argv[2]
-        ingest(pdf_path, persist_dir)
+        ingest(sys.argv[1], sys.argv[2])
     elif len(sys.argv) == 1:
-        # No arguments, use defaults
         print("Using default values: laser.pdf -> vectorstore/")
         ingest()
     else:
-        print("Usage: python ingest.py [pdf_path] [persist_dir]")
-        print("Example: python ingest.py laser.pdf vectorstore")
+        print("Usage: python ingest.py [source_path] [persist_dir]")
+        print("Examples:")
+        print("  python ingest.py laser-measles.pdf  vectorstore_measles")
+        print("  python ingest.py combined.md        vectorstore_measles")
         sys.exit(1)
-

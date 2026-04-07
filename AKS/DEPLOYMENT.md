@@ -30,10 +30,14 @@ Examples: `v0.3.16a`, `v0.3.16b`, `v0.4.1a`
 
 ```bash
 cd <repo-root>
-docker compose build jenner-measles-mcp
+docker compose build \
+  --build-arg SERVER_VERSION=$(git rev-parse --short HEAD) \
+  jenner-measles-mcp
 ```
 
-The built image will be named `jenner-measles-mcp:latest`.
+The built image will be named `jenner-measles-mcp:latest`. The `SERVER_VERSION` build arg
+bakes the current git SHA into the container (visible via `version_info()`). Without it,
+`server_version` will show as `"unknown"`.
 
 ### 2. Tag and push to registry
 

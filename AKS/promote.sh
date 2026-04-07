@@ -2,16 +2,20 @@
 # promote.sh — promote a validated beta image tag to the prod deployment
 #
 # Usage:
-#   ./promote.sh [--kubeconfig <path>] <image-tag>
+#   ./promote.sh [--kubeconfig <path>] [<image-tag>]
+#
+# If <image-tag> is omitted, the tag currently running on beta is used.
 #
 # Example:
-#   ./promote.sh v1.2.3
+#   ./promote.sh               # promote whatever beta is running
+#   ./promote.sh v1.2.3        # promote a specific tag
 #   ./promote.sh --kubeconfig /path/to/kube.conf v1.2.3
 #
 # What it does:
-#   1. Sets the image on jenner-measles-mcp-prod to the given tag
-#   2. Waits for the rollout to complete (zero-downtime rolling update)
-#   3. Prints the current image running in prod for confirmation
+#   1. Resolves the tag (from argument or beta deployment)
+#   2. Sets the image on jenner-measles-mcp-prod to that tag
+#   3. Waits for the rollout to complete (zero-downtime rolling update)
+#   4. Prints the current image running in prod for confirmation
 #
 # Rollback (if something goes wrong after promotion):
 #   kubectl rollout undo deployment/jenner-measles-mcp-prod -n laser-ai
@@ -36,9 +40,12 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$TAG" ]]; then
-  echo "Usage: $0 [--kubeconfig <path>] <image-tag>"
-  echo "Example: $0 v1.2.3"
-  exit 1
+  echo "==> No tag specified -- reading current beta image..."
+  BETA_FULL=$(KUBECONFIG="$KUBECONFIG_PATH" kubectl get deployment "$BETA_DEPLOYMENT" \
+    -n "$NAMESPACE" \
+    -o jsonpath='{.spec.template.spec.containers[0].image}')
+  TAG="${BETA_FULL##*:}"
+  echo "    Detected beta tag: $TAG"
 fi
 
 FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}:${TAG}"

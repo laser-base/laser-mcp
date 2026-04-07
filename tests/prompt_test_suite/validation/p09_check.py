@@ -11,9 +11,9 @@ if true_inf is None:
 if true_inf <= 0:
     fail(f"true infections = {true_inf}, expected > 0")
 
-detected = find_first_number(stdout, r"detected\s+cases?|reported\s+cases?")
+detected = find_first_number(stdout, r"detected\s+cases?|reported\s+cases?|notified\s+cases?")
 if detected is None:
-    fail("no detected/reported cases count found")
+    fail("no detected/reported/notified cases count found")
 if detected <= 0:
     fail(f"detected cases = {detected}, expected > 0")
 if detected >= true_inf:

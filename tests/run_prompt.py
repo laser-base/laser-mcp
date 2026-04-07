@@ -32,10 +32,23 @@ from mcp.client.streamable_http import streamablehttp_client
 
 
 def extract_code(text: str) -> str:
+    # Full fenced block: ```python ... ```
     match = re.search(r"```python(.*?)```", text, re.S)
     if match:
         return match.group(1).strip()
-    return text.strip()
+    # Any fenced block (no language tag): ``` ... ```
+    match = re.search(r"```(.*?)```", text, re.S)
+    if match:
+        return match.group(1).strip()
+    text = text.strip()
+    # Bare "python" word left over after fence stripping (e.g. model returned
+    # "python\nimport ..." without backticks, or backticks were stripped upstream)
+    if text.startswith("python\n"):
+        text = text[len("python\n"):]
+    # Replace Unicode typographic quotes with ASCII equivalents
+    text = text.replace("\u2018", "'").replace("\u2019", "'")  # '' → '
+    text = text.replace("\u201c", '"').replace("\u201d", '"')  # "" → "
+    return text
 
 
 async def run(prompt: str, server_url: str, python: str, out_dir: Path) -> int:

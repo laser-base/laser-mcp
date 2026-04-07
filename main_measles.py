@@ -89,6 +89,13 @@ _ANCHOR_QUERIES = [
     "ABMModel single patch scenario polars DataFrame pop mcv1 lat lon id",
     "from laser.measles.abm import ABMModel ABMParams model.run InfectionSeedingProcess InfectionProcess",
     "NoBirthsProcess InfectionSeedingProcess InfectionProcess StateTracker model.components hello world",
+    "BiweeklyModel add_component InfectionProcess VitalDynamicsProcess ImportationPressureProcess StateTracker",
+    "scenario id str patch_0 pop Int32 mcv1 float dtype int32 cast polars DataFrame laser measles",
+    "create_component preferred from laser.measles import create_component",
+    "InfectionParams SIACalendarParams NoBirthsProcess import from laser.measles.abm laser.measles.biweekly NOT from laser.measles.components",
+    "single_patch_scenario two_patch_scenario from laser.measles from laser.measles.scenarios NOT from laser.measles.abm",
+    "do not import scenario helpers from laser.measles.abm raises ImportError single_patch_scenario",
+    "never pass dict as params create_component InfectionParams Pydantic typed class params",
 ]
 
 
@@ -165,7 +172,12 @@ def generate_code(prompt: str) -> dict:
                     "using the laser-measles library. "
                     "Always import the package as `laser.measles` using dot notation — "
                     "never use `laser_measles` with an underscore. "
-                    "Follow the patterns shown in the documentation examples and tutorials."
+                    "Follow the patterns shown in the documentation examples and tutorials. "
+                    "Always generate a complete, runnable Python script — never ask clarifying questions. "
+                    "If the request is ambiguous, make reasonable assumptions and document them in comments. "
+                    "IMPORTANT: Check your code against the Common Gotchas section in the documentation "
+                    "if it is present in the context. Pay special attention to correct import paths, "
+                    "API signatures, and data types."
                 ),
             },
             {
