@@ -23,7 +23,7 @@ Registry path: `idm-docker-staging.packages.idmod.org/jenner-measles-mcp`
 | `jenner-mcp-prod` | `jenner-mcp-prod-svc` | **Prod** — stable endpoint |
 | `jenner-mcp-beta` | `jenner-mcp-beta-svc` | **Beta** — staging |
 
-Registry path: `idm-docker-staging.packages.idmod.org/laser/jenner-mcp`
+Registry path: `idm-docker-staging.packages.idmod.org/jenner-mcp`
 
 ---
 
@@ -58,16 +58,20 @@ make push-core    TAG=v0.X.XXx
 
 ### 3. Roll out to beta
 
+Beta uses a pinned tag (no `:latest`) — always deploy with an explicit tag:
+
 ```bash
 # measles
 kubectl set image deployment/jenner-measles-mcp-beta \
   jenner-measles-mcp-beta=idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v0.X.XXx \
   -n laser-ai --kubeconfig AKS/kube.conf
+kubectl rollout status deployment/jenner-measles-mcp-beta -n laser-ai --kubeconfig AKS/kube.conf
 
 # core
 kubectl set image deployment/jenner-mcp-beta \
-  jenner-mcp-beta=idm-docker-staging.packages.idmod.org/laser/jenner-mcp:v0.X.XXx \
+  jenner-mcp-beta=idm-docker-staging.packages.idmod.org/jenner-mcp:v0.X.XXx \
   -n laser-ai --kubeconfig AKS/kube.conf
+kubectl rollout status deployment/jenner-mcp-beta -n laser-ai --kubeconfig AKS/kube.conf
 ```
 
 ### 4. Test beta

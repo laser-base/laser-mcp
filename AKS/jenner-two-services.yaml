@@ -244,9 +244,9 @@ spec:
         - name: artifactory-login
       containers:
         - name: jenner-measles-mcp-beta
-          # Always pull so a re-push of the same candidate tag lands immediately
-          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:latest
-          imagePullPolicy: Always
+          # Deploy via: kubectl set image deployment/jenner-measles-mcp-beta ... :TAG
+          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:REPLACED_BY_DEPLOY_SH
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           env:
@@ -289,15 +289,15 @@ spec:
 # Workflow:
 #   1. Build & push a new image tag (e.g. v0.4.6d)
 #        docker build --build-arg SERVER_VERSION=$(git rev-parse --short HEAD) \
-#          -t idm-docker-staging.packages.idmod.org/laser/jenner-mcp:<tag> .
-#        docker push idm-docker-staging.packages.idmod.org/laser/jenner-mcp:<tag>
+#          -t idm-docker-staging.packages.idmod.org/jenner-mcp:<tag> .
+#        docker push idm-docker-staging.packages.idmod.org/jenner-mcp:<tag>
 #   2. Roll out to beta:
 #        kubectl set image deployment/jenner-mcp-beta \
-#          jenner-mcp-beta=idm-docker-staging.packages.idmod.org/laser/jenner-mcp:<tag> \
+#          jenner-mcp-beta=idm-docker-staging.packages.idmod.org/jenner-mcp:<tag> \
 #          -n laser-ai
 #   3. Run test suite against beta, then promote to prod (same tag — no rebuild):
 #        kubectl set image deployment/jenner-mcp-prod \
-#          jenner-mcp-prod=idm-docker-staging.packages.idmod.org/laser/jenner-mcp:<tag> \
+#          jenner-mcp-prod=idm-docker-staging.packages.idmod.org/jenner-mcp:<tag> \
 #          -n laser-ai
 #   4. Rollback prod if needed:
 #        kubectl rollout undo deployment/jenner-mcp-prod -n laser-ai
@@ -331,7 +331,7 @@ spec:
         - name: artifactory-login
       containers:
         - name: jenner-mcp-prod
-          image: idm-docker-staging.packages.idmod.org/laser/jenner-mcp:REPLACED_BY_PROMOTE_SH
+          image: idm-docker-staging.packages.idmod.org/jenner-mcp:REPLACED_BY_PROMOTE_SH
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -391,8 +391,9 @@ spec:
         - name: artifactory-login
       containers:
         - name: jenner-mcp-beta
-          image: idm-docker-staging.packages.idmod.org/laser/jenner-mcp:latest
-          imagePullPolicy: Always
+          # Deploy via: kubectl set image deployment/jenner-mcp-beta ... :TAG
+          image: idm-docker-staging.packages.idmod.org/jenner-mcp:REPLACED_BY_DEPLOY_SH
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           envFrom:

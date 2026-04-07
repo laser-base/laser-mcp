@@ -176,9 +176,9 @@ REGISTRY ?= idm-docker-staging.packages.idmod.org
 
 push-core:
 	@if [ -z "$(TAG)" ]; then echo "ERROR: TAG is required. Usage: make push-core TAG=v0.4.7a"; exit 1; fi
-	docker tag jenner-mcp:latest $(REGISTRY)/laser/jenner-mcp:$(TAG)
-	docker push $(REGISTRY)/laser/jenner-mcp:$(TAG)
-	@echo "Pushed $(REGISTRY)/laser/jenner-mcp:$(TAG)"
+	docker tag jenner-mcp:latest $(REGISTRY)/jenner-mcp:$(TAG)
+	docker push $(REGISTRY)/jenner-mcp:$(TAG)
+	@echo "Pushed $(REGISTRY)/jenner-mcp:$(TAG)"
 
 push-measles:
 	@if [ -z "$(TAG)" ]; then echo "ERROR: TAG is required. Usage: make push-measles TAG=v0.4.6e"; exit 1; fi
