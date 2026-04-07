@@ -31,12 +31,18 @@ if len(rates) < 8 and re.search(r"attack[_\s]rate", stdout, re.IGNORECASE):
     if polars_vals:
         rates = [float(v) for v in polars_vals if 0 <= float(v) <= 1]
 
-# Pass B — percentages (fallback; require at least 4 to avoid single-summary-line false positive)
+# Pass B — percentages anchored to attack-rate context (avoids conflating progress-bar "100%" with
+# a real 100% attack rate by only looking on lines that mention "attack rate" or "patch")
 if len(rates) < 8:
-    pct_matches = [v for v in re.findall(r"(\d+(?:\.\d+)?)\s*%", stdout)
-                   if float(v) != 100]
-    if len(pct_matches) >= 4:
-        rates = [float(v) / 100 for v in pct_matches if 0 <= float(v) / 100 <= 1]
+    pct_rates = []
+    for line in stdout.splitlines():
+        if re.search(r"attack[_\s]rate|patch_\w+", line, re.IGNORECASE):
+            for m in re.finditer(r"(\d+(?:\.\d+)?)\s*%", line):
+                v = float(m.group(1)) / 100
+                if 0 <= v <= 1:
+                    pct_rates.append(v)
+    if len(pct_rates) >= 4:
+        rates = pct_rates
 
 if len(rates) < 8:
     fail(f"expected attack rates for 8 communities, found {len(rates)}")
