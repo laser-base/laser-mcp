@@ -1,5 +1,6 @@
 .PHONY: help venv install setup ingest-core ingest-measles ingest-all \
         build-core build-measles build-all \
+        push-core push-measles \
         run-core run-measles run-all \
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
@@ -41,6 +42,10 @@ help:
 	@echo "  make build-core    - Build core LASER Docker image"
 	@echo "  make build-measles - Build measles Docker image"
 	@echo "  make build-all     - Build both images"
+	@echo ""
+	@echo "Push to Registry (requires TAG=vX.X.Xx):"
+	@echo "  make push-core     TAG=v0.4.7a  - Tag and push jenner-mcp to registry"
+	@echo "  make push-measles  TAG=v0.4.6e  - Tag and push jenner-measles-mcp to registry"
 	@echo ""
 	@echo "Run Servers (Docker daemons):"
 	@echo "  make run-core      - Start jenner-mcp daemon (default port: $(PORT_CORE))"
