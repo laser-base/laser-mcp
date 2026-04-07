@@ -7,17 +7,23 @@
 #   Results from both phases are combined into a final report.
 #
 # Usage:
-#   ./run_suite.sh [--suite measles|core] [--server URL] [--python PATH]
+#   ./run_suite.sh [--suite measles|core] [--phase smoke|full|both]
+#                  [--server URL] [--python PATH]
 #                  [--max-iter N] [--smoke-threshold N] [--force]
 #
 # Suite defaults:
 #   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite/
 #   core:    --server http://localhost:9765/mcp  suite-dir prompt_test_suite_core/
+#
+# --phase smoke  runs only the smoke prompts and exits (no gate check)
+# --phase full   runs only the full prompts (skips smoke gate)
+# --phase both   (default) smoke gate → full → combined report
 
 set -uo pipefail
 
 # ── Defaults ─────────────────────────────────────────────────────────────────
 SUITE="measles"
+PHASE="both"
 SERVER=""          # set after parsing --suite
 PYTHON="/usr/bin/python3.11"
 MAX_ITER=3
@@ -27,6 +33,7 @@ FORCE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --suite)            SUITE="$2";            shift 2 ;;
+    --phase)            PHASE="$2";            shift 2 ;;
     --server)           SERVER="$2";           shift 2 ;;
     --python)           PYTHON="$2";           shift 2 ;;
     --max-iter)         MAX_ITER="$2";         shift 2 ;;
@@ -35,6 +42,11 @@ while [[ $# -gt 0 ]]; do
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
+
+case "$PHASE" in
+  smoke|full|both) ;;
+  *) echo "Unknown phase: $PHASE (expected 'smoke', 'full', or 'both')" >&2; exit 1 ;;
+esac
 
 # ── Per-suite configuration ───────────────────────────────────────────────────
 case "$SUITE" in
@@ -66,13 +78,17 @@ FULL_OUT="${BASE_OUT}/full"
 mkdir -p "$SMOKE_OUT" "$FULL_OUT"
 
 echo "════════════════════════════════════════════════════════════"
-echo "TEST SUITE [${SUITE}]  —  $(date)"
+echo "TEST SUITE [${SUITE}] phase=${PHASE}  —  $(date)"
 echo "Server:     $SERVER"
 echo "Max iter:   $MAX_ITER per prompt"
 echo "Output:     $BASE_OUT"
 echo "════════════════════════════════════════════════════════════"
 
 # ── Phase 1: SMOKE ────────────────────────────────────────────────────────────
+
+if [[ "$PHASE" == "full" ]]; then
+    SMOKE_PASSED=$SMOKE_THRESHOLD   # skip gate
+else
 
 echo ""
 echo "┌─ PHASE 1: SMOKE (${SMOKE_PROMPTS})"
@@ -124,6 +140,15 @@ PYEOF
 fi
 
 echo "✅ SMOKE GATE PASSED — continuing to full suite"
+
+fi  # end --phase full skip
+
+if [[ "$PHASE" == "smoke" ]]; then
+    echo ""
+    echo "Overall: ${SMOKE_PASSED}/${SMOKE_TOTAL} passed (smoke only)"
+    echo "Output:  ${BASE_OUT}"
+    [ "${SMOKE_PASSED:-0}" -ge "$SMOKE_THRESHOLD" ] && exit 0 || exit 1
+fi
 
 # ── Phase 2: FULL (remaining prompts) ────────────────────────────────────────
 
