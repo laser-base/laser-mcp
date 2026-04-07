@@ -8,6 +8,7 @@
 #
 # Usage:
 #   ./run_suite.sh [--suite measles|core] [--phase smoke|full|both]
+#                  [--continue <suite-dir>]
 #                  [--server URL] [--python PATH]
 #                  [--max-iter N] [--smoke-threshold N] [--force]
 #
@@ -15,15 +16,18 @@
 #   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite/
 #   core:    --server http://localhost:9765/mcp  suite-dir prompt_test_suite_core/
 #
-# --phase smoke  runs only the smoke prompts and exits (no gate check)
-# --phase full   runs only the full prompts (skips smoke gate)
-# --phase both   (default) smoke gate → full → combined report
+# --phase smoke            runs only the smoke prompts and exits (no gate check)
+# --phase full             runs only the full prompts (skips smoke gate)
+# --phase both             (default) smoke gate → full → combined report
+# --continue <suite-dir>   with --phase full: pull prior smoke results from
+#                          <suite-dir>/smoke/ for the combined report
 
 set -uo pipefail
 
 # ── Defaults ─────────────────────────────────────────────────────────────────
 SUITE="measles"
 PHASE="both"
+CONTINUE_DIR=""
 SERVER=""          # set after parsing --suite
 PYTHON="/usr/bin/python3.11"
 MAX_ITER=3
@@ -34,6 +38,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --suite)            SUITE="$2";            shift 2 ;;
     --phase)            PHASE="$2";            shift 2 ;;
+    --continue)         CONTINUE_DIR="$2";     shift 2 ;;
     --server)           SERVER="$2";           shift 2 ;;
     --python)           PYTHON="$2";           shift 2 ;;
     --max-iter)         MAX_ITER="$2";         shift 2 ;;
@@ -72,10 +77,30 @@ esac
 
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 BASE_OUT="${SUITE_DIR}/output/suite_${TIMESTAMP}"
-SMOKE_OUT="${BASE_OUT}/smoke"
 FULL_OUT="${BASE_OUT}/full"
 
-mkdir -p "$SMOKE_OUT" "$FULL_OUT"
+if [[ -n "$CONTINUE_DIR" && "$PHASE" == "full" ]]; then
+    SMOKE_OUT="${CONTINUE_DIR}/smoke"
+    if [[ ! -f "${SMOKE_OUT}/iterative_summary.json" ]]; then
+        echo "ERROR: --continue dir has no smoke/iterative_summary.json: ${SMOKE_OUT}" >&2
+        exit 1
+    fi
+    SMOKE_PASSED=$(python3 -c "
+import json; r=json.loads(open('${SMOKE_OUT}/iterative_summary.json').read())
+print(sum(1 for x in r if x['passed']))
+")
+    SMOKE_TOTAL=$(python3 -c "
+import json; r=json.loads(open('${SMOKE_OUT}/iterative_summary.json').read())
+print(len(r))
+")
+    echo "Continuing from: ${CONTINUE_DIR}"
+    echo "Prior smoke: ${SMOKE_PASSED}/${SMOKE_TOTAL} passed"
+else
+    SMOKE_OUT="${BASE_OUT}/smoke"
+fi
+
+mkdir -p "$FULL_OUT"
+[[ "$PHASE" != "full" || -z "$CONTINUE_DIR" ]] && mkdir -p "$SMOKE_OUT"
 
 echo "════════════════════════════════════════════════════════════"
 echo "TEST SUITE [${SUITE}] phase=${PHASE}  —  $(date)"
@@ -87,7 +112,8 @@ echo "════════════════════════�
 # ── Phase 1: SMOKE ────────────────────────────────────────────────────────────
 
 if [[ "$PHASE" == "full" ]]; then
-    SMOKE_PASSED=$SMOKE_THRESHOLD   # skip gate
+    # If not continuing from a prior smoke run, treat smoke as passed for gate purposes
+    [[ -z "$CONTINUE_DIR" ]] && SMOKE_PASSED=$SMOKE_THRESHOLD
 else
 
 echo ""
