@@ -1,0 +1,1 @@
+Extend the previous model to include recovery (state 2). Infected individuals recover after a fixed number of timesteps. Use 1,000 agents, 1% initially infected, run for 100 timesteps. Print S/I/R counts at the final timestep in the format: "S: <n>  I: <n>  R: <n>"

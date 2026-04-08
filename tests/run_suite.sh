@@ -2,71 +2,143 @@
 # run_suite.sh — two-phase iterative test suite with smoke gate
 #
 # Phase 1 (SMOKE): run a small representative subset with retry.
-#   - If smoke falls below threshold, stop and report failure.
+#   If smoke falls below threshold, stop and report failure.
 # Phase 2 (FULL):  run the remaining prompts with retry.
-#   - Results from both phases are combined into a final report.
+#   Results from both phases are combined into a final report.
 #
 # Usage:
-#   ./run_suite.sh [--server URL] [--python PATH] [--max-iter N] [--smoke-threshold N]
+#   ./run_suite.sh [--suite measles|core] [--phase smoke|full|both]
+#                  [--continue <suite-dir>]
+#                  [--server URL] [--python PATH]
+#                  [--max-iter N] [--smoke-threshold N] [--force]
 #
-# Defaults:
-#   --server           http://localhost:9766/mcp
-#   --python           /usr/bin/python3.11
-#   --max-iter         3
-#   --smoke-threshold  5   (out of 6 smoke prompts must pass to continue)
+# Suite defaults:
+#   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite/
+#   core:    --server http://localhost:9765/mcp  suite-dir prompt_test_suite_core/
+#
+# --phase smoke            runs only the smoke prompts; exits 0 if ≥ threshold, 1 otherwise
+# --phase full             runs only the full prompts (skips smoke gate)
+# --phase both             (default) smoke gate → full → combined report
+# --continue <suite-dir>   with --phase full: pull prior smoke results from
+#                          <suite-dir>/smoke/ for the combined report
 
 set -uo pipefail
 
-SERVER="http://localhost:9766/mcp"
+# ── Defaults ─────────────────────────────────────────────────────────────────
+SUITE="measles"
+PHASE="both"
+CONTINUE_DIR=""
+SERVER=""          # set after parsing --suite
 PYTHON="/usr/bin/python3.11"
 MAX_ITER=3
 SMOKE_THRESHOLD=5
+FORCE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --suite)            SUITE="$2";            shift 2 ;;
+    --phase)            PHASE="$2";            shift 2 ;;
+    --continue)         CONTINUE_DIR="$2";     shift 2 ;;
     --server)           SERVER="$2";           shift 2 ;;
     --python)           PYTHON="$2";           shift 2 ;;
     --max-iter)         MAX_ITER="$2";         shift 2 ;;
     --smoke-threshold)  SMOKE_THRESHOLD="$2";  shift 2 ;;
+    --force)            FORCE="--force";       shift 1 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
 
-SMOKE_PROMPTS="p01,p02,p04,p07,p08,p13"
-FULL_PROMPTS="p03,p05,p06,p09,p10,p11,p12,p14,p15,p16,p17,p18,p19,p20"
+case "$PHASE" in
+  smoke|full|both) ;;
+  *) echo "Unknown phase: $PHASE (expected 'smoke', 'full', or 'both')" >&2; exit 1 ;;
+esac
+
+# ── Per-suite configuration ───────────────────────────────────────────────────
+case "$SUITE" in
+  measles)
+    SERVER="${SERVER:-http://localhost:9766/mcp}"
+    SUITE_DIR="prompt_test_suite"
+    SMOKE_PROMPTS="p01,p02,p04,p07,p08,p13"
+    FULL_PROMPTS="p03,p05,p06,p09,p10,p11,p12,p14,p15,p16,p17,p18,p19,p20"
+    PASS_THRESHOLD=18
+    ;;
+  core)
+    SERVER="${SERVER:-http://localhost:9765/mcp}"
+    SUITE_DIR="prompt_test_suite_core"
+    SMOKE_PROMPTS="p01,p03,p05,p06,p07,p08"
+    FULL_PROMPTS="p02,p04,p09,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20"
+    PASS_THRESHOLD=18
+    ;;
+  *)
+    echo "Unknown suite: $SUITE (expected 'measles' or 'core')" >&2
+    exit 1
+    ;;
+esac
+
+# When running --phase full without --continue, run all 20 prompts (not just the non-smoke ones)
+ALL_PROMPTS="${SMOKE_PROMPTS},${FULL_PROMPTS}"
+if [[ "$PHASE" == "full" && -z "$CONTINUE_DIR" ]]; then
+    FULL_PROMPTS="$ALL_PROMPTS"
+fi
 
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
-BASE_OUT="prompt_test_suite/output/suite_${TIMESTAMP}"
-SMOKE_OUT="${BASE_OUT}/smoke"
+BASE_OUT="${SUITE_DIR}/output/suite_${TIMESTAMP}"
 FULL_OUT="${BASE_OUT}/full"
 
-mkdir -p "$SMOKE_OUT" "$FULL_OUT"
+if [[ -n "$CONTINUE_DIR" && "$PHASE" == "full" ]]; then
+    SMOKE_OUT="${CONTINUE_DIR}/smoke"
+    if [[ ! -f "${SMOKE_OUT}/iterative_summary.json" ]]; then
+        echo "ERROR: --continue dir has no smoke/iterative_summary.json: ${SMOKE_OUT}" >&2
+        exit 1
+    fi
+    SMOKE_PASSED=$($PYTHON -c "
+import json; r=json.loads(open('${SMOKE_OUT}/iterative_summary.json').read())
+print(sum(1 for x in r if x['passed']))
+")
+    SMOKE_TOTAL=$($PYTHON -c "
+import json; r=json.loads(open('${SMOKE_OUT}/iterative_summary.json').read())
+print(len(r))
+")
+    echo "Continuing from: ${CONTINUE_DIR}"
+    echo "Prior smoke: ${SMOKE_PASSED}/${SMOKE_TOTAL} passed"
+else
+    SMOKE_OUT="${BASE_OUT}/smoke"
+fi
+
+mkdir -p "$FULL_OUT"
+[[ "$PHASE" != "full" || -z "$CONTINUE_DIR" ]] && mkdir -p "$SMOKE_OUT"
 
 echo "════════════════════════════════════════════════════════════"
-echo "TEST SUITE  —  $(date)"
+echo "TEST SUITE [${SUITE}] phase=${PHASE}  —  $(date)"
 echo "Server:     $SERVER"
 echo "Max iter:   $MAX_ITER per prompt"
 echo "Output:     $BASE_OUT"
 echo "════════════════════════════════════════════════════════════"
 
-# ── Phase 1: SMOKE ──────────────────────────────────────────────
+# ── Phase 1: SMOKE ────────────────────────────────────────────────────────────
+
+if [[ "$PHASE" == "full" ]]; then
+    # If not continuing from a prior smoke run, treat smoke as passed for gate purposes
+    [[ -z "$CONTINUE_DIR" ]] && SMOKE_PASSED=$SMOKE_THRESHOLD
+else
 
 echo ""
-echo "┌─ PHASE 1: SMOKE (${SMOKE_PROMPTS})"
+echo "┌─ SMOKE (${SMOKE_PROMPTS})"
 echo ""
 
 $PYTHON iterative_test_runner.py \
     --server "$SERVER" \
     --python "$PYTHON" \
     --max-iter "$MAX_ITER" \
+    --suite-dir "$SUITE_DIR" \
     --prompts "$SMOKE_PROMPTS" \
     --out-dir "$SMOKE_OUT" \
     --label "SMOKE" \
+    ${FORCE} \
     2>&1 | tee "${BASE_OUT}/smoke.log"
 
 SMOKE_RC=${PIPESTATUS[0]}
 
-# Parse totals from runner output
 SMOKE_PASSED=$(grep "__TOTALS__" "${BASE_OUT}/smoke.log" | grep -o 'passed=[0-9]*' | cut -d= -f2 || echo 0)
 SMOKE_TOTAL=$(grep "__TOTALS__" "${BASE_OUT}/smoke.log" | grep -o 'total=[0-9]*' | cut -d= -f2 || echo 6)
 
@@ -101,30 +173,42 @@ fi
 
 echo "✅ SMOKE GATE PASSED — continuing to full suite"
 
-# ── Phase 2: FULL (remaining prompts) ───────────────────────────
+fi  # end --phase full skip
+
+if [[ "$PHASE" == "smoke" ]]; then
+    echo ""
+    echo "Overall: ${SMOKE_PASSED}/${SMOKE_TOTAL} passed (smoke only)"
+    echo "Output:  ${BASE_OUT}"
+    [ "${SMOKE_PASSED:-0}" -ge "$SMOKE_THRESHOLD" ] && exit 0 || exit 1
+fi
+
+# ── Phase 2: FULL (remaining prompts) ────────────────────────────────────────
 
 echo ""
-echo "┌─ PHASE 2: FULL (${FULL_PROMPTS})"
+echo "┌─ FULL (${FULL_PROMPTS})"
 echo ""
 
 $PYTHON iterative_test_runner.py \
     --server "$SERVER" \
     --python "$PYTHON" \
     --max-iter "$MAX_ITER" \
+    --suite-dir "$SUITE_DIR" \
     --prompts "$FULL_PROMPTS" \
     --out-dir "$FULL_OUT" \
     --label "FULL" \
+    ${FORCE} \
     2>&1 | tee "${BASE_OUT}/full.log"
 
 FULL_RC=${PIPESTATUS[0]}
 
 FULL_PASSED=$(grep "__TOTALS__" "${BASE_OUT}/full.log" | grep -o 'passed=[0-9]*' | cut -d= -f2 || echo 0)
-FULL_TOTAL=$(grep "__TOTALS__" "${BASE_OUT}/full.log" | grep -o 'total=[0-9]*' | cut -d= -f2 || echo 14)
+_FULL_EXPECTED=$(tr ',' '\n' <<< "$FULL_PROMPTS" | grep -c .)
+FULL_TOTAL=$(grep "__TOTALS__" "${BASE_OUT}/full.log" | grep -o 'total=[0-9]*' | cut -d= -f2 || echo "$_FULL_EXPECTED")
 
 echo ""
 echo "└─ FULL RESULT: ${FULL_PASSED}/${FULL_TOTAL} passed"
 
-# ── Combined report ──────────────────────────────────────────────
+# ── Combined report ───────────────────────────────────────────────────────────
 
 echo ""
 echo "════════════════════════════════════════════════════════════"
@@ -143,7 +227,7 @@ for path in sys.argv[1:]:
 
 results.sort(key=lambda r: r["label"])
 
-passed_1    = [r for r in results if r["passed"] and r["passed_on_attempt"] == 1]
+passed_1     = [r for r in results if r["passed"] and r["passed_on_attempt"] == 1]
 passed_retry = [r for r in results if r["passed"] and r.get("passed_on_attempt", 0) > 1]
 never        = [r for r in results if not r["passed"]]
 
@@ -154,10 +238,7 @@ for r in results:
     atts = r.get("passed_on_attempt")
     att_str = f"{atts}/{r['attempts_taken']}" if r["passed"] else f"-/{r['attempts_taken']}"
     seq = r.get("error_sequence", [])
-    if r["passed"]:
-        seq_str = " → ".join(seq[:-1] + ["✅"])
-    else:
-        seq_str = " → ".join(seq)
+    seq_str = " → ".join(seq[:-1] + ["✅"]) if r["passed"] else " → ".join(seq)
     print(f"{r['label']:<8} {status:<8} {att_str:<10} {seq_str}")
 
 print("─" * 70)
@@ -172,14 +253,19 @@ if never:
         print(f"  {r['label']}: {' → '.join(r.get('error_sequence', []))}")
 PYEOF
 
-TOTAL_PASSED=$((${SMOKE_PASSED:-0} + ${FULL_PASSED:-0}))
+if [[ "$PHASE" == "full" && -z "$CONTINUE_DIR" ]]; then
+    # Full ran all prompts; smoke count is synthetic, don't double-count
+    TOTAL_PASSED=$FULL_PASSED
+else
+    TOTAL_PASSED=$((${SMOKE_PASSED:-0} + ${FULL_PASSED:-0}))
+fi
 TOTAL_ALL=20
 
 echo ""
 echo "Overall: ${TOTAL_PASSED}/${TOTAL_ALL} passed"
 echo "Output:  ${BASE_OUT}"
 
-if [ $TOTAL_PASSED -ge 18 ]; then
+if [ $TOTAL_PASSED -ge $PASS_THRESHOLD ]; then
     exit 0
 else
     exit 1

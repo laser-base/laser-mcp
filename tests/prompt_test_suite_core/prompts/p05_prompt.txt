@@ -1,0 +1,1 @@
+Create a simple disease model with states: susceptible (0) and infected (1). Start with 1% infected and simulate spread where infection probability depends on current infected fraction.

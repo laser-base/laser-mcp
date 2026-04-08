@@ -244,9 +244,9 @@ spec:
         - name: artifactory-login
       containers:
         - name: jenner-measles-mcp-beta
-          # Always pull so a re-push of the same candidate tag lands immediately
-          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:latest
-          imagePullPolicy: Always
+          # Deploy via: kubectl set image deployment/jenner-measles-mcp-beta ... :TAG
+          image: idm-docker-staging.packages.idmod.org/jenner-measles-mcp:REPLACED_BY_DEPLOY_SH
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           env:
@@ -282,3 +282,147 @@ spec:
       targetPort: 8000
   selector:
     app: jenner-measles-mcp-beta
+---
+# =============================================================================
+# jenner-mcp  —  PROD + BETA deployment pattern
+#
+# Workflow:
+#   1. Build & push a new image tag (e.g. v0.4.6d)
+#        docker build --build-arg SERVER_VERSION=$(git rev-parse --short HEAD) \
+#          -t idm-docker-staging.packages.idmod.org/jenner-mcp:<tag> .
+#        docker push idm-docker-staging.packages.idmod.org/jenner-mcp:<tag>
+#   2. Roll out to beta:
+#        kubectl set image deployment/jenner-mcp-beta \
+#          jenner-mcp-beta=idm-docker-staging.packages.idmod.org/jenner-mcp:<tag> \
+#          -n laser-ai
+#   3. Run test suite against beta, then promote to prod (same tag — no rebuild):
+#        kubectl set image deployment/jenner-mcp-prod \
+#          jenner-mcp-prod=idm-docker-staging.packages.idmod.org/jenner-mcp:<tag> \
+#          -n laser-ai
+#   4. Rollback prod if needed:
+#        kubectl rollout undo deployment/jenner-mcp-prod -n laser-ai
+# =============================================================================
+
+# --- PROD Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenner-mcp-prod
+  namespace: laser-ai
+  annotations:
+    deployment.kubernetes.io/current-image-tag: "latest"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: jenner-mcp-prod
+  template:
+    metadata:
+      labels:
+        app: jenner-mcp-prod
+    spec:
+      imagePullSecrets:
+        - name: artifactory-login
+      containers:
+        - name: jenner-mcp-prod
+          image: idm-docker-staging.packages.idmod.org/jenner-mcp:REPLACED_BY_PROMOTE_SH
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: jenner-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenner-mcp-prod-svc
+  namespace: laser-ai
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  selector:
+    app: jenner-mcp-prod
+---
+# --- BETA Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenner-mcp-beta
+  namespace: laser-ai
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: jenner-mcp-beta
+  template:
+    metadata:
+      labels:
+        app: jenner-mcp-beta
+    spec:
+      imagePullSecrets:
+        - name: artifactory-login
+      containers:
+        - name: jenner-mcp-beta
+          # Deploy via: kubectl set image deployment/jenner-mcp-beta ... :TAG
+          image: idm-docker-staging.packages.idmod.org/jenner-mcp:REPLACED_BY_DEPLOY_SH
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: jenner-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Beta service — staging endpoint for validation before prod promotion
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenner-mcp-beta-svc
+  namespace: laser-ai
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  selector:
+    app: jenner-mcp-beta

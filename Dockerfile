@@ -16,6 +16,14 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
 
+# Pass via: docker build --build-arg SERVER_VERSION=$(git rev-parse --short HEAD)
+ARG SERVER_VERSION=unknown
+ENV SERVER_VERSION=${SERVER_VERSION}
+
+# Pass via: docker build --build-arg LASER_CORE_DOCS_VERSION=1.0.1
+ARG LASER_CORE_DOCS_VERSION=unknown
+ENV LASER_CORE_DOCS_VERSION=${LASER_CORE_DOCS_VERSION}
+
 # Expose port
 EXPOSE 8000
 

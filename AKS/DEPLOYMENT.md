@@ -1,16 +1,29 @@
-# AKS Deployment Guide — jenner-measles-mcp
+# AKS Deployment Guide
 
-## Overview
+## Services
 
-The `laser-ai` namespace runs three deployment tiers for `jenner-measles-mcp`:
+All deployments run in the `laser-ai` namespace. Each service gets its own
+LoadBalancer IP — endpoints are separated by IP, not path.
+
+### jenner-measles-mcp (laser-measles)
 
 | Deployment | Service | Purpose |
 |---|---|---|
-| `jenner-measles-mcp` | `jenner-measles-mcp-svc` | **Legacy** — original deployment; keep running until users migrate |
-| `jenner-measles-mcp-prod` | `jenner-measles-mcp-prod-svc` | **Prod** — stable endpoint for migrated users |
-| `jenner-measles-mcp-beta` | `jenner-measles-mcp-beta-svc` | **Beta** — staging; all new images land here first |
+| `jenner-measles-mcp` | `jenner-measles-mcp-svc` | **Legacy** — keep until users migrate |
+| `jenner-measles-mcp-prod` | `jenner-measles-mcp-prod-svc` | **Prod** — stable endpoint |
+| `jenner-measles-mcp-beta` | `jenner-measles-mcp-beta-svc` | **Beta** — staging |
 
-New images always go to beta first, get validated, then are promoted to prod using the same image tag — no rebuild.
+Registry path: `idm-docker-staging.packages.idmod.org/jenner-measles-mcp`
+
+### jenner-mcp (laser-core)
+
+| Deployment | Service | Purpose |
+|---|---|---|
+| `jenner-mcp` | `jenner-mcp-svc` | **Legacy** — keep until users migrate |
+| `jenner-mcp-prod` | `jenner-mcp-prod-svc` | **Prod** — stable endpoint |
+| `jenner-mcp-beta` | `jenner-mcp-beta-svc` | **Beta** — staging |
+
+Registry path: `idm-docker-staging.packages.idmod.org/jenner-mcp`
 
 ---
 
@@ -20,43 +33,45 @@ New images always go to beta first, get validated, then are promoted to prod usi
 v0.<month>.<day><incrementing_letter>
 ```
 
-Examples: `v0.3.16a`, `v0.3.16b`, `v0.4.1a`
+Examples: `v0.3.16a`, `v0.4.7a`
 
 ---
 
 ## Deploying a New Version
 
-### 1. Build locally (via docker-compose)
+### 1. Build locally
 
 ```bash
-cd <repo-root>
-docker compose build \
-  --build-arg SERVER_VERSION=$(git rev-parse --short HEAD) \
-  jenner-measles-mcp
-```
+# measles
+make build-measles
 
-The built image will be named `jenner-measles-mcp:latest`. The `SERVER_VERSION` build arg
-bakes the current git SHA into the container (visible via `version_info()`). Without it,
-`server_version` will show as `"unknown"`.
+# core (pass the laser-core docs version baked into the image)
+make build-core LASER_CORE_DOCS_VERSION=1.0.1
+```
 
 ### 2. Tag and push to registry
 
 ```bash
-docker tag jenner-measles-mcp:latest \
-  idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v0.X.XXx
-
-docker push idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v0.X.XXx
+make push-measles TAG=v0.X.XXx
+make push-core    TAG=v0.X.XXx
 ```
 
 ### 3. Roll out to beta
 
+Beta uses a pinned tag (no `:latest`) — always deploy with an explicit tag:
+
 ```bash
+# measles
 kubectl set image deployment/jenner-measles-mcp-beta \
   jenner-measles-mcp-beta=idm-docker-staging.packages.idmod.org/jenner-measles-mcp:v0.X.XXx \
   -n laser-ai --kubeconfig AKS/kube.conf
+kubectl rollout status deployment/jenner-measles-mcp-beta -n laser-ai --kubeconfig AKS/kube.conf
 
-kubectl rollout status deployment/jenner-measles-mcp-beta \
+# core
+kubectl set image deployment/jenner-mcp-beta \
+  jenner-mcp-beta=idm-docker-staging.packages.idmod.org/jenner-mcp:v0.X.XXx \
   -n laser-ai --kubeconfig AKS/kube.conf
+kubectl rollout status deployment/jenner-mcp-beta -n laser-ai --kubeconfig AKS/kube.conf
 ```
 
 ### 4. Test beta
@@ -64,20 +79,27 @@ kubectl rollout status deployment/jenner-measles-mcp-beta \
 Port-forward to hit the beta service locally:
 
 ```bash
+# measles beta → localhost:8001
 kubectl port-forward svc/jenner-measles-mcp-beta-svc 8001:80 \
+  -n laser-ai --kubeconfig AKS/kube.conf
+
+# core beta → localhost:8002
+kubectl port-forward svc/jenner-mcp-beta-svc 8002:80 \
   -n laser-ai --kubeconfig AKS/kube.conf
 ```
 
-Then point your MCP test harness or Claude MCP registration at `localhost:8001`.
+Run the test suite against beta:
+
+```bash
+bash tests/run_suite.sh --suite measles --server http://localhost:8001/mcp
+bash tests/run_suite.sh --suite core    --server http://localhost:8002/mcp
+```
 
 ### 5. Promote to prod
 
-Once validated:
-
 ```bash
-./AKS/promote.sh v0.X.XXx
-# or with an explicit kubeconfig:
-./AKS/promote.sh --kubeconfig AKS/kube.conf v0.X.XXx
+./AKS/promote.sh --service measles v0.X.XXx
+./AKS/promote.sh --service core    v0.X.XXx
 ```
 
 `promote.sh` will:
@@ -89,28 +111,11 @@ Once validated:
 ### 6. Rollback prod if needed
 
 ```bash
-kubectl rollout undo deployment/jenner-measles-mcp-prod \
-  -n laser-ai --kubeconfig AKS/kube.conf
+kubectl rollout undo deployment/jenner-measles-mcp-prod -n laser-ai --kubeconfig AKS/kube.conf
+kubectl rollout undo deployment/jenner-mcp-prod          -n laser-ai --kubeconfig AKS/kube.conf
 ```
 
 Up to 5 previous ReplicaSets are retained (`revisionHistoryLimit: 5`).
-
----
-
-## Retiring the Legacy Deployment
-
-When all users have been pointed at `jenner-measles-mcp-prod-svc`:
-
-```bash
-# Remove legacy deployment and service
-kubectl delete deployment jenner-measles-mcp -n laser-ai --kubeconfig AKS/kube.conf
-kubectl delete svc jenner-measles-mcp-svc -n laser-ai --kubeconfig AKS/kube.conf
-
-# Rename prod service to take the canonical name
-kubectl delete svc jenner-measles-mcp-prod-svc -n laser-ai --kubeconfig AKS/kube.conf
-# Then update jenner-two-services.yaml: rename jenner-measles-mcp-prod-svc -> jenner-measles-mcp-svc
-kubectl apply -f AKS/jenner-two-services.yaml --kubeconfig AKS/kube.conf
-```
 
 ---
 
@@ -121,18 +126,24 @@ kubectl apply -f AKS/jenner-two-services.yaml --kubeconfig AKS/kube.conf
 kubectl get deployment -n laser-ai --kubeconfig AKS/kube.conf \
   -o custom-columns='NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,READY:.status.readyReplicas'
 
-# Tail beta logs
+# Tail logs
 kubectl logs -f deployment/jenner-measles-mcp-beta -n laser-ai --kubeconfig AKS/kube.conf
-
-# Tail prod logs
-kubectl logs -f deployment/jenner-measles-mcp-prod -n laser-ai --kubeconfig AKS/kube.conf
-
-# Rollback prod
-kubectl rollout undo deployment/jenner-measles-mcp-prod -n laser-ai --kubeconfig AKS/kube.conf
-
-# Rollback beta
-kubectl rollout undo deployment/jenner-measles-mcp-beta -n laser-ai --kubeconfig AKS/kube.conf
+kubectl logs -f deployment/jenner-mcp-beta          -n laser-ai --kubeconfig AKS/kube.conf
 
 # Rollout history
-kubectl rollout history deployment/jenner-measles-mcp-prod -n laser-ai --kubeconfig AKS/kube.conf
+kubectl rollout history deployment/jenner-mcp-prod -n laser-ai --kubeconfig AKS/kube.conf
+```
+
+---
+
+## Retiring the Legacy Deployments
+
+When all users have migrated to `*-prod-svc`:
+
+```bash
+kubectl delete deployment jenner-measles-mcp -n laser-ai --kubeconfig AKS/kube.conf
+kubectl delete svc jenner-measles-mcp-svc    -n laser-ai --kubeconfig AKS/kube.conf
+
+kubectl delete deployment jenner-mcp -n laser-ai --kubeconfig AKS/kube.conf
+kubectl delete svc jenner-mcp-svc    -n laser-ai --kubeconfig AKS/kube.conf
 ```

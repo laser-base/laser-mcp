@@ -1,0 +1,1 @@
+Initialize the population with random infection states and random recovery timers. Ensure reproducibility with a fixed random seed.

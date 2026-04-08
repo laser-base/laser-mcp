@@ -32,8 +32,7 @@ from pathlib import Path
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
-PROMPTS_DIR = Path(__file__).parent / "prompt_test_suite" / "prompts"
-VALIDATION_DIR = Path(__file__).parent / "prompt_test_suite" / "validation"
+_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite"
 N_PROMPTS = 20
 
 
@@ -88,9 +87,10 @@ def last_n_stderr_lines(stderr: str, n: int = 20) -> str:
 
 # ── validation ───────────────────────────────────────────────────────────────
 
-def validate(label: str, out_path: Path, python: str) -> tuple[bool, str]:
+def validate(label: str, out_path: Path, python: str, validation_dir: Path | None = None) -> tuple[bool, str]:
     """Run the per-prompt check script. Returns (passed, message)."""
-    check_script = VALIDATION_DIR / f"{label}_check.py"
+    vdir = validation_dir or (_DEFAULT_SUITE / "validation")
+    check_script = vdir / f"{label}_check.py"
     if not check_script.exists():
         return True, "NO_CHECK"
     if not out_path.exists():
@@ -113,6 +113,7 @@ async def one_attempt(
     python: str,
     label: str,
     attempt: int,
+    validation_dir: Path | None = None,
 ) -> dict:
     """
     Call generate_code, run the result, validate, return attempt record:
@@ -142,8 +143,9 @@ async def one_attempt(
 
     try:
         run_result = subprocess.run(
-            [python, str(code_path)],
+            [python, str(code_path.resolve())],
             capture_output=True, text=True, timeout=180,
+            cwd=str(out_dir.resolve()),
         )
         stdout, stderr, returncode = run_result.stdout, run_result.stderr, run_result.returncode
     except subprocess.TimeoutExpired as e:
@@ -164,7 +166,7 @@ async def one_attempt(
     validated_pass = False
     validation_msg = ""
     if returncode == 0:
-        validated_pass, validation_msg = validate(label, out_path, python)
+        validated_pass, validation_msg = validate(label, out_path, python, validation_dir)
         if not validated_pass:
             error_type = f"WRONG: {validation_msg}"
 
@@ -229,6 +231,7 @@ async def run_prompt_iteratively(
     out_dir: Path,
     python: str,
     max_iter: int,
+    validation_dir: Path | None = None,
 ) -> dict:
     """
     Attempt the prompt up to max_iter times, feeding errors back each time.
@@ -239,7 +242,7 @@ async def run_prompt_iteratively(
 
     for attempt in range(1, max_iter + 1):
         print(f"  [{label}] attempt {attempt}/{max_iter}...", flush=True)
-        rec = await one_attempt(session, prompt, out_dir, python, label, attempt)
+        rec = await one_attempt(session, prompt, out_dir, python, label, attempt, validation_dir)
         attempts.append(rec)
 
         if rec["validated_pass"]:
@@ -271,8 +274,12 @@ async def run_prompt_iteratively(
 # ── main ──────────────────────────────────────────────────────────────────────
 
 async def main_async(args):
+    suite_dir = Path(args.suite_dir) if args.suite_dir else _DEFAULT_SUITE
+    prompts_dir = suite_dir / "prompts"
+    validation_dir = suite_dir / "validation"
+
     ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    out_dir = Path(args.out_dir) if args.out_dir else Path(f"prompt_test_suite/output/iterative_{ts}")
+    out_dir = Path(args.out_dir) if args.out_dir else suite_dir / "output" / f"iterative_{ts}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Filter to requested prompts (default: all)
@@ -285,7 +292,7 @@ async def main_async(args):
         label = f"p{i:02d}"
         if requested and label not in requested:
             continue
-        p = PROMPTS_DIR / f"{label}_prompt.txt"
+        p = prompts_dir / f"{label}_prompt.txt"
         if p.exists():
             prompt_labels.append((label, p.read_text().strip()))
 
@@ -302,12 +309,35 @@ async def main_async(args):
         async with ClientSession(read, write) as session:
             await session.initialize()
 
+            # ── version check ─────────────────────────────────────────────
+            try:
+                vi = await session.call_tool("version_info", {})
+                info = vi.structuredContent or {}
+                docs_ver = info.get("laser_core_docs_version", "unknown")
+                try:
+                    import importlib.metadata
+                    local_ver = importlib.metadata.version("laser-core")
+                except Exception:
+                    local_ver = "unknown"
+                print(f"Server docs laser-core: {docs_ver}")
+                print(f"Local install laser-core: {local_ver}")
+                if docs_ver != "unknown" and local_ver != "unknown" and docs_ver != local_ver:
+                    print(f"\n⚠️  VERSION MISMATCH: server docs={docs_ver}, local install={local_ver}")
+                    print("   Generated code may use the wrong API. Re-ingest with the correct docs version.")
+                    if not args.force:
+                        print("   Use --force to run anyway.")
+                        return 2
+                print()
+            except Exception as e:
+                print(f"Warning: could not check version_info: {e}\n")
+
             for label, prompt in prompt_labels:
                 print(f"\n{'─'*50}")
                 print(f"{label}: {prompt[:100]}{'...' if len(prompt) > 100 else ''}")
                 t0 = time.time()
                 summary = await run_prompt_iteratively(
-                    session, label, prompt, out_dir, args.python, args.max_iter
+                    session, label, prompt, out_dir, args.python, args.max_iter,
+                    validation_dir=validation_dir,
                 )
                 summary["elapsed_s"] = round(time.time() - t0, 1)
                 results.append(summary)
@@ -376,8 +406,12 @@ def main():
     parser.add_argument("--python", default="/usr/bin/python3.11")
     parser.add_argument("--max-iter", type=int, default=3)
     parser.add_argument("--out-dir", default=None)
+    parser.add_argument("--suite-dir", default=None,
+                        help="Root of prompt suite (contains prompts/ and validation/). "
+                             "Defaults to tests/prompt_test_suite/")
     parser.add_argument("--prompts", default=None, help="Comma-separated list of prompts to run, e.g. p01,p02,p04")
     parser.add_argument("--label", default=None, help="Phase label shown in output (e.g. SMOKE, FULL)")
+    parser.add_argument("--force", action="store_true", help="Run even if laser-core docs version mismatches local install")
     args = parser.parse_args()
     sys.exit(asyncio.run(main_async(args)))
 

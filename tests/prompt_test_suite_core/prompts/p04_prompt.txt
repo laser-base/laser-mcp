@@ -1,0 +1,1 @@
+Extend a basic simulation to store the fraction of agents in each state at every timestep in arrays and print them at the end.

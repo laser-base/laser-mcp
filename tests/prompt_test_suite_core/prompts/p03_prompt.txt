@@ -1,0 +1,1 @@
+Create a model where agents have a binary state (0/1) and flip with probability 0.1 each timestep. Run for 50 steps and report fraction in state 1 over time.

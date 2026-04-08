@@ -1,0 +1,1 @@
+Implement a method that removes (squashes) recovered or inactive agents from the active population while preserving summary statistics. Use 1,000 agents with `state` (0=susceptible, 1=infected, 2=recovered). Set 200 agents to recovered. Call squash to remove them. Print "Before squash: <n> agents" and "After squash: <n> agents".

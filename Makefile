@@ -1,5 +1,6 @@
 .PHONY: help venv install setup ingest-core ingest-measles ingest-all \
         build-core build-measles build-all \
+        push-core push-measles \
         run-core run-measles run-all \
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
@@ -41,6 +42,10 @@ help:
 	@echo "  make build-core    - Build core LASER Docker image"
 	@echo "  make build-measles - Build measles Docker image"
 	@echo "  make build-all     - Build both images"
+	@echo ""
+	@echo "Push to Registry (requires TAG=vX.X.Xx):"
+	@echo "  make push-core     TAG=v0.4.7a  - Tag and push jenner-mcp to registry"
+	@echo "  make push-measles  TAG=v0.4.6e  - Tag and push jenner-measles-mcp to registry"
 	@echo ""
 	@echo "Run Servers (Docker daemons):"
 	@echo "  make run-core      - Start jenner-mcp daemon (default port: $(PORT_CORE))"
@@ -142,10 +147,18 @@ ingest-all: ingest-core ingest-measles
 	@echo "Both vectorstores built successfully!"
 
 # Build Docker images
+# Override on command line: make build-core LASER_CORE_DOCS_VERSION=1.0.1
+LASER_CORE_DOCS_VERSION ?= unknown
+
 build-core:
 	@echo "Building core LASER Docker image..."
-	docker compose build laser-mcp
-	@echo "Core image built."
+	$(eval _SHA := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown"))
+	docker compose build \
+		--build-arg SERVER_VERSION=$(_SHA) \
+		--build-arg LASER_CORE_DOCS_VERSION=$(LASER_CORE_DOCS_VERSION) \
+		laser-mcp
+	docker tag jenner-mcp:latest jenner-mcp:$(_SHA)
+	@echo "Core image built: jenner-mcp:latest  jenner-mcp:$(_SHA)  (laser-core docs: $(LASER_CORE_DOCS_VERSION))"
 
 build-measles:
 	@echo "Building measles Docker image..."
@@ -156,6 +169,22 @@ build-measles:
 
 build-all: build-core build-measles
 	@echo "Both images built."
+
+# Push images to registry
+# Usage: make push-core TAG=v0.4.7a   make push-measles TAG=v0.4.6e
+REGISTRY ?= idm-docker-staging.packages.idmod.org
+
+push-core:
+	@if [ -z "$(TAG)" ]; then echo "ERROR: TAG is required. Usage: make push-core TAG=v0.4.7a"; exit 1; fi
+	docker tag jenner-mcp:latest $(REGISTRY)/jenner-mcp:$(TAG)
+	docker push $(REGISTRY)/jenner-mcp:$(TAG)
+	@echo "Pushed $(REGISTRY)/jenner-mcp:$(TAG)"
+
+push-measles:
+	@if [ -z "$(TAG)" ]; then echo "ERROR: TAG is required. Usage: make push-measles TAG=v0.4.6e"; exit 1; fi
+	docker tag jenner-measles-mcp:latest $(REGISTRY)/jenner-measles-mcp:$(TAG)
+	docker push $(REGISTRY)/jenner-measles-mcp:$(TAG)
+	@echo "Pushed $(REGISTRY)/jenner-measles-mcp:$(TAG)"
 
 # Run MCP servers as Docker daemons
 _check-env:
@@ -170,7 +199,7 @@ run-core: _check-env
 		exit 1; \
 	fi
 	@echo "Starting jenner-mcp daemon on port $(PORT_CORE)..."
-	PORT_CORE=$(PORT_CORE) docker compose up -d --build laser-mcp
+	PORT_CORE=$(PORT_CORE) docker compose up -d laser-mcp
 	@echo "jenner-mcp running. Logs: make logs-core"
 
 run-measles: _check-env
@@ -179,12 +208,12 @@ run-measles: _check-env
 		exit 1; \
 	fi
 	@echo "Starting jenner-measles-mcp daemon on port $(PORT_MEASLES)..."
-	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build jenner-measles-mcp
+	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d jenner-measles-mcp
 	@echo "jenner-measles-mcp running. Logs: make logs-measles"
 
 run-all: _check-env
 	@echo "Starting all MCP daemons..."
-	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d --build
+	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d
 	@echo "All services running."
 
 # Stop containers

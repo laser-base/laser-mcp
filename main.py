@@ -8,6 +8,12 @@ from langchain_community.embeddings import OpenAIEmbeddings
 import openai
 import os
 
+SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
+GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-4o")
+LASER_CORE_DOCS_VERSION = os.environ.get("LASER_CORE_DOCS_VERSION", "unknown")
+
+db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
+
 # Create FastAPI app and MCP server from it
 app = FastAPI()
 mcp = FastMCP.from_fastapi(
@@ -17,19 +23,43 @@ mcp = FastMCP.from_fastapi(
 )
 
 @mcp.tool
+def version_info() -> dict:
+    """Return server identity: version, generation model, and vectorstore size."""
+    return {
+        "server_version": SERVER_VERSION,
+        "generation_model": GENERATION_MODEL,
+        "laser_core_docs_version": LASER_CORE_DOCS_VERSION,
+        "vectorstore_name": "vectorstore",
+        "vectorstore_chunk_count": db.index.ntotal,
+    }
+
+@mcp.tool
 def generate_code(prompt: str) -> dict:
     """Generate Python code based on retrieved context."""
-    db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
     docs = db.similarity_search(prompt, k=5)
     context = "\n\n".join(doc.page_content for doc in docs)
 
-    openai.api_key = os.getenv("OPENAI_API_KEY")
     client = openai.OpenAI()
 
     completion = client.chat.completions.create(
-        model="gpt-4o",
+        model=GENERATION_MODEL,
         messages=[
-            {"role": "system", "content": "You are a LASER modeling assistant. Use the context below to write clean, modular Python code using the laser-core library. Use LASER design patterns wherever possible including LaserFrames, Components, and PropertySets. Exploit sample code wherever possible."},
+            {"role": "system", "content": (
+                "You are a LASER modeling assistant. Use the context below to write clean, modular Python code using the laser-core library. "
+                "Use LASER design patterns wherever possible including LaserFrames, Components, and PropertySets. Exploit sample code wherever possible.\n\n"
+                "IMPORTANT — laser-core 1.0 API (these rules override anything in the context):\n"
+                "1. Imports: always use the namespace package:\n"
+                "     from laser.core import LaserFrame, PropertySet, SortedQueue\n"
+                "   Never use 'import laser_core' or 'from laser_core import ...' — that is the old (<1.0) API.\n"
+                "2. LaserFrame construction: LaserFrame(capacity=N) pre-fills count=N immediately — do NOT call .add() afterwards.\n"
+                "     frame = LaserFrame(capacity=1000)\n"
+                "3. Adding properties: use add_scalar_property(name, dtype=..., default=0) or add_vector_property / add_array_property.\n"
+                "   There is NO add_property() method.\n"
+                "4. Property access: always use attribute access, never subscript:\n"
+                "     frame.state          # correct\n"
+                "     frame['state']       # WRONG — raises TypeError\n"
+                "5. squash(mask) takes a boolean numpy array where True = keep, False = remove.\n"
+            )},
             {"role": "user", "content": f"Context:\n{context}\n\nPrompt: {prompt}"}
         ]
     )
@@ -39,7 +69,6 @@ def generate_code(prompt: str) -> dict:
 @mcp.tool
 def search(query: str) -> dict:
     """Search relevant documents for a given query."""
-    db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
     docs = db.similarity_search(query, k=5)
     return {"results": [doc.page_content for doc in docs]}
 
