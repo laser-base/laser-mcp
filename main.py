@@ -5,18 +5,26 @@ from fastmcp import FastMCP
 from fastapi import FastAPI
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
+import json
+import logging
 import openai
 import os
+
+logger = logging.getLogger(__name__)
 
 SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
 GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-4o")
 
 _metadata_path = os.path.join("vectorstore", "ingest_metadata.json")
 try:
-    import json as _json
     with open(_metadata_path) as _f:
-        INGEST_METADATA = _json.load(_f)
-except (FileNotFoundError, ValueError):
+        INGEST_METADATA = json.load(_f)
+except (OSError, json.JSONDecodeError) as exc:
+    logger.warning(
+        "Failed to load ingest metadata from '%s': %s. Falling back to empty metadata.",
+        _metadata_path,
+        exc,
+    )
     INGEST_METADATA = {}
 
 db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
