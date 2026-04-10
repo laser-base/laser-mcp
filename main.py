@@ -5,12 +5,27 @@ from fastmcp import FastMCP
 from fastapi import FastAPI
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import OpenAIEmbeddings
+import json
+import logging
 import openai
 import os
 
+logger = logging.getLogger(__name__)
+
 SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
 GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-4o")
-LASER_CORE_DOCS_VERSION = os.environ.get("LASER_CORE_DOCS_VERSION", "unknown")
+
+_metadata_path = os.path.join("vectorstore", "ingest_metadata.json")
+try:
+    with open(_metadata_path) as _f:
+        INGEST_METADATA = json.load(_f)
+except (OSError, json.JSONDecodeError) as exc:
+    logger.warning(
+        "Failed to load ingest metadata from '%s': %s. Falling back to empty metadata.",
+        _metadata_path,
+        exc,
+    )
+    INGEST_METADATA = {}
 
 db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
 
@@ -28,7 +43,7 @@ def version_info() -> dict:
     return {
         "server_version": SERVER_VERSION,
         "generation_model": GENERATION_MODEL,
-        "laser_core_docs_version": LASER_CORE_DOCS_VERSION,
+        "laser_core_docs_version": INGEST_METADATA.get("docs_version", "unknown"),
         "vectorstore_name": "vectorstore",
         "vectorstore_chunk_count": db.index.ntotal,
     }

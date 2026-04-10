@@ -84,6 +84,20 @@ def ingest(source_path="laser.pdf", persist_dir="vectorstore"):
         "chunk_overlap": 150 if is_markdown else 100,
         "embedding_model": embedding_model,
     }
+    import re as _re
+    docs_version = os.environ.get("LASER_MEASLES_DOCS_VERSION") or os.environ.get("LASER_CORE_DOCS_VERSION")
+    if not docs_version and is_markdown:
+        # Extract from header injected by `make docs-jenner`: "**laser-measles version: X.Y.Z**"
+        _m = _re.search(r"\*\*laser-measles version:\s*([\w.\-]+)\*\*", raw)
+        if _m:
+            docs_version = _m.group(1)
+    if not docs_version and not is_markdown and not is_html and docs:
+        # Extract from PDF cover page: "Release X.Y.Z"
+        _m = _re.search(r"Release\s+([\w.\-]+)", docs[0].page_content)
+        if _m:
+            docs_version = _m.group(1)
+    if docs_version:
+        metadata["docs_version"] = docs_version
     metadata_path = os.path.join(persist_dir, "ingest_metadata.json")
     with open(metadata_path, "w") as f:
         json.dump(metadata, f, indent=2)

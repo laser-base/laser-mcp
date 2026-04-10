@@ -178,18 +178,19 @@ plausible ranges (e.g. peak infectious > 0, fractions in [0,1], CSV written).
 
 ```bash
 # 1. Ingest docs into vectorstore (run when PDF changes)
-make ingest-core                    # uses laser-core-v1.0.1.pdf → vectorstore/
+make ingest-core                    # uses laser.pdf → vectorstore/
 
-# 2. Build Docker image (pass docs version so version_info is accurate)
-make build-core LASER_CORE_DOCS_VERSION=1.0.1
+# 2. Build Docker image
+make build-core
 
 # 3. Start server (uses the already-built image — does NOT rebuild)
 make run-core
 ```
 
-The docs version is baked into the image as `LASER_CORE_DOCS_VERSION` and
-returned by `version_info`. The runner checks it against the locally installed
-`laser-core` before running any prompts.
+The docs version is extracted automatically from the PDF cover page (`Release X.Y.Z`)
+during ingestion and written to `vectorstore/ingest_metadata.json`. It is returned
+by `version_info` as `laser_core_docs_version` and checked by the runner against
+the locally installed `laser-core` before running any prompts.
 
 ### laser-measles (jenner-measles-mcp)
 
@@ -213,7 +214,7 @@ When prompts fail persistently, the fix is usually one of:
 
 1. **Documentation gap** — add a usage note or gotcha to the source docs,
    rebuild the PDF or combined markdown, re-ingest, rebuild the image.
-   - laser-core: edit `laser/docs/`, rebuild PDF, `make ingest-core`, `make build-core LASER_CORE_DOCS_VERSION=X.Y.Z`
+   - laser-core: edit `laser/docs/`, rebuild PDF, `make ingest-core`, `make build-core`
    - laser-measles: edit `laser-measles/docs/usage.md`, `make docs-jenner`, `make ingest-measles COMBINED_MD=...`, `make build-measles`
 
 2. **Validator bug** — the check script in `*/validation/` rejects valid output.

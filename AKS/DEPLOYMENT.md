@@ -42,12 +42,14 @@ Examples: `v0.3.16a`, `v0.4.7a`
 ### 1. Build locally
 
 ```bash
-# measles
 make build-measles
-
-# core (pass the laser-core docs version baked into the image)
-make build-core LASER_CORE_DOCS_VERSION=1.0.1
+make build-core
 ```
+
+The docs version is extracted automatically from the source at ingest time
+(`Release X.Y.Z` from the PDF cover page for laser-core; `**laser-measles version: X.Y.Z**`
+from the header of `combined_mkdocs.md` for laser-measles). It is written to
+`ingest_metadata.json` alongside the vectorstore and surfaced by `version_info`.
 
 ### 2. Tag and push to registry
 
