@@ -314,6 +314,7 @@ async def main_async(args):
                 vi = await session.call_tool("version_info", {})
                 info = vi.structuredContent or {}
                 docs_ver = info.get("laser_core_docs_version", "unknown")
+                measles_docs_ver = info.get("laser_measles_docs_version", "unknown")
                 try:
                     import importlib.metadata
                     local_ver = importlib.metadata.version("laser-core")
@@ -321,6 +322,8 @@ async def main_async(args):
                     local_ver = "unknown"
                 print(f"Server docs laser-core: {docs_ver}")
                 print(f"Local install laser-core: {local_ver}")
+                if measles_docs_ver != "unknown":
+                    print(f"Server docs laser-measles: {measles_docs_ver}")
                 if docs_ver != "unknown" and local_ver != "unknown" and docs_ver != local_ver:
                     print(f"\n⚠️  VERSION MISMATCH: server docs={docs_ver}, local install={local_ver}")
                     print("   Generated code may use the wrong API. Re-ingest with the correct docs version.")

@@ -126,6 +126,7 @@ ingest-core: _build-ingest-image
 # Usage:
 #   make ingest-measles                                          # uses ./combined_mkdocs.md
 #   make ingest-measles COMBINED_MD=/path/to/combined_mkdocs.md
+# The docs version is extracted automatically from the header in combined_mkdocs.md.
 ingest-measles: _build-ingest-image
 	@echo "Building measles vectorstore from: $(COMBINED_MD)"
 	@if [ ! -f "$(COMBINED_MD)" ]; then \
@@ -147,18 +148,14 @@ ingest-all: ingest-core ingest-measles
 	@echo "Both vectorstores built successfully!"
 
 # Build Docker images
-# Override on command line: make build-core LASER_CORE_DOCS_VERSION=1.0.1
-LASER_CORE_DOCS_VERSION ?= unknown
-
 build-core:
 	@echo "Building core LASER Docker image..."
 	$(eval _SHA := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown"))
 	docker compose build \
 		--build-arg SERVER_VERSION=$(_SHA) \
-		--build-arg LASER_CORE_DOCS_VERSION=$(LASER_CORE_DOCS_VERSION) \
 		laser-mcp
 	docker tag jenner-mcp:latest jenner-mcp:$(_SHA)
-	@echo "Core image built: jenner-mcp:latest  jenner-mcp:$(_SHA)  (laser-core docs: $(LASER_CORE_DOCS_VERSION))"
+	@echo "Core image built: jenner-mcp:latest  jenner-mcp:$(_SHA)"
 
 build-measles:
 	@echo "Building measles Docker image..."

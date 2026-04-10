@@ -140,6 +140,7 @@ def version_info() -> dict:
     return {
         "server_name": SERVER_NAME,
         "server_version": SERVER_VERSION,
+        "laser_measles_docs_version": INGEST_METADATA.get("docs_version", "unknown"),
         "generation_model": GENERATION_MODEL,
         "review_model": REVIEW_MODEL,
         "vectorstore_dir": VECTORSTORE_DIR,

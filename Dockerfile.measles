@@ -21,7 +21,6 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 # Copy source code
 COPY main_measles.py main.py
-COPY .env .env
 
 # Expose port
 EXPOSE 8000

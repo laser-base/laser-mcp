@@ -8,7 +8,6 @@ COPY requirements.txt ./
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY ingest.py ./
-COPY .env ./
 
 # Default: ingest measles PDF; override via docker run args
 CMD ["python", "ingest.py", "laser-measles.pdf", "vectorstore_measles"]

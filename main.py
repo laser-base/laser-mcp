@@ -10,7 +10,14 @@ import os
 
 SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
 GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-4o")
-LASER_CORE_DOCS_VERSION = os.environ.get("LASER_CORE_DOCS_VERSION", "unknown")
+
+_metadata_path = os.path.join("vectorstore", "ingest_metadata.json")
+try:
+    import json as _json
+    with open(_metadata_path) as _f:
+        INGEST_METADATA = _json.load(_f)
+except (FileNotFoundError, ValueError):
+    INGEST_METADATA = {}
 
 db = FAISS.load_local("vectorstore", OpenAIEmbeddings(), allow_dangerous_deserialization=True)
 
@@ -28,7 +35,7 @@ def version_info() -> dict:
     return {
         "server_version": SERVER_VERSION,
         "generation_model": GENERATION_MODEL,
-        "laser_core_docs_version": LASER_CORE_DOCS_VERSION,
+        "laser_core_docs_version": INGEST_METADATA.get("docs_version", "unknown"),
         "vectorstore_name": "vectorstore",
         "vectorstore_chunk_count": db.index.ntotal,
     }
