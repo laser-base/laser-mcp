@@ -85,7 +85,7 @@ def ingest(source_path="laser.pdf", persist_dir="vectorstore"):
         "embedding_model": embedding_model,
     }
     import re as _re
-    docs_version = os.environ.get("LASER_MEASLES_DOCS_VERSION") or os.environ.get("LASER_CORE_DOCS_VERSION")
+    docs_version = os.environ.get("LASER_MEASLES_DOCS_VERSION" if is_markdown else "LASER_CORE_DOCS_VERSION")
     if not docs_version and is_markdown:
         # Extract from header injected by `make docs-jenner`: "**laser-measles version: X.Y.Z**"
         _m = _re.search(r"\*\*laser-measles version:\s*([\w.\-]+)\*\*", raw)
