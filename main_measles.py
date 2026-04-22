@@ -8,7 +8,6 @@ import os
 logger = logging.getLogger(__name__)
 
 from fastmcp import FastMCP
-from fastapi import FastAPI
 
 from langchain_community.vectorstores import FAISS
 from langchain_openai import OpenAIEmbeddings
@@ -21,7 +20,7 @@ from openai import OpenAI
 
 SERVER_NAME = "jenner-measles-mcp"
 SERVER_VERSION = os.environ.get("SERVER_VERSION", "unknown")
-GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-5")
+GENERATION_MODEL = os.environ.get("GENERATION_MODEL", "gpt-5-mini")
 REVIEW_MODEL = os.environ.get("REVIEW_MODEL", "gpt-4o")
 VECTORSTORE_DIR = "vectorstore_measles"
 
@@ -66,10 +65,7 @@ except Exception as e:
 # MCP + FastAPI
 # -------------------------
 
-app = FastAPI()
-
-mcp = FastMCP.from_fastapi(
-    app=app,
+mcp = FastMCP(
     name="jenner-measles-mcp",
     instructions=(
         "RAG-powered LASER measles modeling assistant. "
