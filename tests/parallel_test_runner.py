@@ -31,9 +31,187 @@ from pathlib import Path
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
+try:
+    from rich.console import Console
+    from rich.live import Live
+    from rich.table import Table
+    from rich.text import Text
+    _HAS_RICH = True
+except ImportError:
+    _HAS_RICH = False
+
 _DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite"
 N_PROMPTS = 20
 SUBPROC_TIMEOUT_S = 180
+
+
+# ── display abstraction ──────────────────────────────────────────────────────
+
+class LogDisplay:
+    """Plain-text line-by-line output (original behavior)."""
+
+    def __init__(self, total, server, parallel, subproc_cap, max_iter):
+        print(f"Server:  {server}")
+        print(f"Fanout:  {parallel}  |  subprocess cap: {subproc_cap}  |  max-iter: {max_iter}\n")
+        self.t0 = time.time()
+
+    def header(self, info):
+        print(f"Server docs laser-core:    {info.get('laser_core_docs_version', 'unknown')}")
+        print(f"Server docs laser-measles: {info.get('laser_measles_docs_version', 'unknown')}\n")
+
+    def prompt_start(self, label):
+        print(f"  [{label}] start", flush=True)
+
+    def attempt_fail(self, label, attempt, err):
+        print(f"  [{label}] attempt {attempt} FAIL: {err} — retrying", flush=True)
+
+    def prompt_pass(self, label, attempt, elapsed):
+        print(f"  [{label}] PASS on attempt {attempt}  ({elapsed:.1f}s)", flush=True)
+
+    def prompt_giveup(self, label, max_iter, elapsed):
+        print(f"  [{label}] gave up after {max_iter} attempts  ({elapsed:.1f}s)", flush=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        pass
+
+
+class LiveDisplay:
+    """Live, color-coded table where each prompt occupies a single line."""
+
+    STATUS = {
+        "PEND":   ("·",   "dim"),
+        "RUN":    ("◐",   "yellow"),
+        "PASS":   ("✓",   "green"),
+        "FAIL":   ("✗",   "red"),
+    }
+
+    def __init__(self, total, server, parallel, subproc_cap, max_iter):
+        self.console = Console()
+        self.total = total
+        self.server = server
+        self.parallel = parallel
+        self.subproc_cap = subproc_cap
+        self.max_iter = max_iter
+        self.t0 = time.time()
+        self.info = {}
+        # Per-label state: {label: {status, attempt, errors, t_start, t_end}}
+        self.state = {}
+        self._live = None
+
+    def __rich__(self):
+        # Called by rich.Live on every auto-refresh tick — must return a fresh
+        # renderable. Passing a pre-evaluated Table to Live() instead would
+        # freeze the display at the initial snapshot.
+        return self._render()
+
+    def __enter__(self):
+        self._live = Live(self, console=self.console,
+                          refresh_per_second=4, screen=False)
+        self._live.__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        if self._live:
+            self._live.refresh()
+            self._live.__exit__(*exc)
+        return False
+
+    def header(self, info):
+        self.info = info
+
+    def register_prompts(self, labels):
+        for label in labels:
+            self.state.setdefault(label, {
+                "status": "PEND", "attempt": 0, "errors": [],
+                "t_start": None, "t_end": None,
+            })
+
+    def prompt_start(self, label):
+        s = self.state.setdefault(label, {})
+        s["status"] = "RUN"
+        s["attempt"] = 1
+        s["errors"] = []
+        s["t_start"] = time.time()
+        s["t_end"] = None
+
+    def attempt_fail(self, label, attempt, err):
+        s = self.state[label]
+        s["errors"].append(err)
+        s["attempt"] = attempt + 1
+        # Status stays "RUN" — about to retry
+
+    def prompt_pass(self, label, attempt, elapsed):
+        s = self.state[label]
+        s["status"] = "PASS"
+        s["attempt"] = attempt
+        s["t_end"] = time.time()
+
+    def prompt_giveup(self, label, max_iter, elapsed):
+        s = self.state[label]
+        s["status"] = "FAIL"
+        s["attempt"] = max_iter
+        s["t_end"] = time.time()
+
+    def _render(self):
+        wall = time.time() - self.t0
+        done = sum(1 for s in self.state.values() if s["status"] in ("PASS", "FAIL"))
+        passed = sum(1 for s in self.state.values() if s["status"] == "PASS")
+        failed = sum(1 for s in self.state.values() if s["status"] == "FAIL")
+        running = sum(1 for s in self.state.values() if s["status"] == "RUN")
+
+        title = (
+            f"jenner-measles-mcp parallel run  ·  {self.server}  ·  "
+            f"fanout {self.parallel}  ·  wallclock {wall:6.1f}s  ·  "
+            f"done {done}/{self.total}  "
+            f"([green]{passed}✓[/green] [red]{failed}✗[/red] [yellow]{running}◐[/yellow])"
+        )
+        docs = self.info.get("laser_measles_docs_version", "")
+        if docs:
+            title += f"  ·  docs {docs}"
+
+        table = Table(title=title, title_style="bold", expand=True,
+                      pad_edge=False, show_lines=False, header_style="bold")
+        table.add_column("Prompt", width=6)
+        table.add_column("Status", width=6)
+        table.add_column("Att.", width=6, justify="right")
+        table.add_column("Elapsed", width=8, justify="right")
+        table.add_column("Errors", overflow="ellipsis", no_wrap=True)
+
+        for label in sorted(self.state):
+            s = self.state[label]
+            glyph, color = self.STATUS[s["status"]]
+            status_txt = Text(f"{glyph} {s['status']}", style=color)
+            if s["status"] == "PEND":
+                att = "—"
+                elapsed = "—"
+            elif s["t_end"] is not None:
+                att = f"{s['attempt']}/{self.max_iter}"
+                elapsed = f"{s['t_end'] - s['t_start']:.1f}s"
+            else:
+                att = f"{s['attempt']}/{self.max_iter}"
+                elapsed = f"{time.time() - s['t_start']:.1f}s"
+            errs = " → ".join(_short_err(e) for e in s["errors"])
+            err_text = Text(errs, style="dim red") if errs else Text("")
+            table.add_row(label, status_txt, att, elapsed, err_text)
+
+        return table
+
+
+def _short_err(e: str, maxlen: int = 40) -> str:
+    """Trim very long validator messages so the table column stays readable."""
+    e = e.strip()
+    if len(e) > maxlen:
+        return e[:maxlen - 1] + "…"
+    return e
+
+
+def make_display(total, server, parallel, subproc_cap, max_iter, want_tui):
+    if want_tui and _HAS_RICH and sys.stdout.isatty():
+        return LiveDisplay(total, server, parallel, subproc_cap, max_iter)
+    return LogDisplay(total, server, parallel, subproc_cap, max_iter)
 
 
 # ── code extraction / error classification (unchanged from iterative) ────────
@@ -126,7 +304,7 @@ async def validate(label: str, out_path: Path, python: str, validation_dir: Path
 
 
 async def one_attempt(session, prompt, out_dir, python, label, attempt,
-                      validation_dir, subproc_sem, mcp_sem):
+                      validation_dir, subproc_sem, mcp_sem, display=None):
     async with mcp_sem:
         gen_result = await session.call_tool("generate_code", {"prompt": prompt})
 
@@ -172,27 +350,32 @@ async def one_attempt(session, prompt, out_dir, python, label, attempt,
 
 
 async def run_prompt_iteratively(session, label, original_prompt, out_dir, python,
-                                 max_iter, validation_dir, subproc_sem, mcp_sem):
+                                 max_iter, validation_dir, subproc_sem, mcp_sem,
+                                 display=None):
     attempts = []
     prompt = original_prompt
     t0 = time.time()
-    print(f"  [{label}] start", flush=True)
+    if display:
+        display.prompt_start(label)
 
     for attempt in range(1, max_iter + 1):
         rec = await one_attempt(session, prompt, out_dir, python, label, attempt,
-                                validation_dir, subproc_sem, mcp_sem)
+                                validation_dir, subproc_sem, mcp_sem, display=display)
         attempts.append(rec)
         if rec["validated_pass"]:
-            print(f"  [{label}] PASS on attempt {attempt}  ({time.time()-t0:.1f}s)", flush=True)
+            if display:
+                display.prompt_pass(label, attempt, time.time() - t0)
             break
         if attempt < max_iter:
             code_text = rec["code_path"].read_text() if rec["code_path"] else ""
             prompt = build_retry_prompt(original_prompt, code_text,
                                         rec["stderr"], rec["stdout"], rec["returncode"],
                                         validation_msg=rec.get("validation_msg", ""))
-            print(f"  [{label}] attempt {attempt} FAIL: {rec['error_type']} — retrying", flush=True)
+            if display:
+                display.attempt_fail(label, attempt, rec["error_type"])
         else:
-            print(f"  [{label}] gave up after {max_iter} attempts  ({time.time()-t0:.1f}s)", flush=True)
+            if display:
+                display.prompt_giveup(label, max_iter, time.time() - t0)
 
     final = attempts[-1]
     return {"label": label,
@@ -229,7 +412,6 @@ async def main_async(args):
     print(f"\n{phase}Parallel test run — {len(prompt_labels)} prompts, "
           f"max {args.max_iter} attempts each, {args.parallel}-way fanout, "
           f"subprocess cap {args.subprocess_cap}")
-    print(f"Server:  {args.server}")
     print(f"Output:  {out_dir}")
     print(f"Python:  {args.python}\n")
 
@@ -237,22 +419,30 @@ async def main_async(args):
     subproc_sem = asyncio.Semaphore(args.subprocess_cap)
 
     t_suite = time.time()
+    display = make_display(len(prompt_labels), args.server, args.parallel,
+                           args.subprocess_cap, args.max_iter,
+                           want_tui=not args.no_tui)
 
-    async with streamablehttp_client(args.server) as (read, write, _):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            try:
-                vi = await session.call_tool("version_info", {})
-                info = vi.structuredContent or {}
-                print(f"Server docs laser-core:    {info.get('laser_core_docs_version', 'unknown')}")
-                print(f"Server docs laser-measles: {info.get('laser_measles_docs_version', 'unknown')}\n")
-            except Exception as e:
-                print(f"Warning: version_info failed: {e}\n")
+    with display:
+        if isinstance(display, LiveDisplay):
+            display.register_prompts([label for label, _ in prompt_labels])
 
-            tasks = [run_prompt_iteratively(session, label, prompt, out_dir, args.python,
-                                            args.max_iter, validation_dir, subproc_sem, mcp_sem)
-                     for label, prompt in prompt_labels]
-            results = await asyncio.gather(*tasks)
+        async with streamablehttp_client(args.server) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                try:
+                    vi = await session.call_tool("version_info", {})
+                    info = vi.structuredContent or {}
+                    display.header(info)
+                except Exception as e:
+                    if isinstance(display, LogDisplay):
+                        print(f"Warning: version_info failed: {e}\n")
+
+                tasks = [run_prompt_iteratively(session, label, prompt, out_dir, args.python,
+                                                args.max_iter, validation_dir, subproc_sem, mcp_sem,
+                                                display=display)
+                         for label, prompt in prompt_labels]
+                results = await asyncio.gather(*tasks)
 
     wallclock = time.time() - t_suite
     results.sort(key=lambda r: r["label"])
@@ -303,6 +493,8 @@ def main():
                         help="Max prompts in flight at once (default: 10)")
     parser.add_argument("--subprocess-cap", type=int, default=8,
                         help="Max concurrent local python3.11 processes (default: 8)")
+    parser.add_argument("--no-tui", action="store_true",
+                        help="Disable the live TUI table; print plain log lines instead")
     args = parser.parse_args()
     sys.exit(asyncio.run(main_async(args)))
 
