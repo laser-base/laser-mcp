@@ -1,9 +1,9 @@
-.PHONY: help venv install setup ingest-core ingest-measles ingest-all \
+.PHONY: help venv install setup ingest-core ingest-measles ingest-measles-alpha ingest-all \
         build-core build-measles build-all \
         push-core push-measles \
-        run-core run-measles run-all \
-        stop-core stop-measles stop-all \
-        status logs-core logs-measles \
+        run-core run-measles run-measles-alpha run-all \
+        stop-core stop-measles stop-measles-alpha stop-all \
+        status logs-core logs-measles logs-measles-alpha \
         clean clean-all _build-ingest-image
 
 # Path to the combined markdown produced by laser-measles `make docs-jenner`
@@ -20,6 +20,13 @@ PYTHON_VENV := $(VENV_BIN)/python
 # Port configuration (can be overridden: make run-core PORT_CORE=8000)
 PORT_CORE ?= 9765
 PORT_MEASLES ?= 9766
+PORT_MEASLES_ALPHA ?= 9767
+
+# Source for the alpha ingest (new mkdocs layout from laser-measles dist).
+# By default uses combined_mkdocs.alpha.md (a copy of dist/combined_mkdocs.md
+# from the laser-measles repo). Override with:
+#   make ingest-measles-alpha COMBINED_MD_ALPHA=/path/to/combined_mkdocs.md
+COMBINED_MD_ALPHA ?= combined_mkdocs.alpha.md
 
 # Default target - show help
 help:
@@ -142,6 +149,21 @@ ingest-measles: _build-ingest-image
 		laser-ingest python ingest.py combined_mkdocs.md vectorstore_measles
 	@echo "Measles vectorstore built at vectorstore_measles/"
 
+# Build measles ALPHA vectorstore from the new mkdocs layout (laser-measles 0.11.2+).
+# Source: combined_mkdocs.eval.md (or override via COMBINED_MD_ALPHA=/path)
+ingest-measles-alpha: _build-ingest-image
+	@echo "Building measles ALPHA vectorstore from: $(COMBINED_MD_ALPHA)"
+	@if [ ! -f "$(COMBINED_MD_ALPHA)" ]; then \
+		echo "ERROR: $(COMBINED_MD_ALPHA) not found."; \
+		exit 1; \
+	fi
+	docker run --rm \
+		--env-file .env \
+		-v "$(abspath $(COMBINED_MD_ALPHA)):/app/combined_mkdocs.alpha.md:ro" \
+		-v "$(CURDIR)/vectorstore_measles_alpha:/app/vectorstore_measles_alpha" \
+		laser-ingest python ingest.py combined_mkdocs.alpha.md vectorstore_measles_alpha
+	@echo "Measles ALPHA vectorstore built at vectorstore_measles_alpha/"
+
 # Build both vectorstores
 ingest-all: ingest-core ingest-measles
 	@echo ""
@@ -208,6 +230,15 @@ run-measles: _check-env
 	PORT_MEASLES=$(PORT_MEASLES) docker compose up -d jenner-measles-mcp
 	@echo "jenner-measles-mcp running. Logs: make logs-measles"
 
+run-measles-alpha: _check-env
+	@if [ ! -d "vectorstore_measles_alpha" ]; then \
+		echo "ERROR: vectorstore_measles_alpha/ not found. Run 'make ingest-measles-alpha' first."; \
+		exit 1; \
+	fi
+	@echo "Starting jenner-measles-mcp-alpha daemon on port $(PORT_MEASLES_ALPHA)..."
+	PORT_MEASLES_ALPHA=$(PORT_MEASLES_ALPHA) docker compose up -d jenner-measles-mcp-alpha
+	@echo "jenner-measles-mcp-alpha running on port $(PORT_MEASLES_ALPHA). Logs: make logs-measles-alpha"
+
 run-all: _check-env
 	@echo "Starting all MCP daemons..."
 	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d
@@ -224,6 +255,11 @@ stop-measles:
 	docker compose stop jenner-measles-mcp
 	docker compose rm -f jenner-measles-mcp
 
+stop-measles-alpha:
+	@echo "Stopping jenner-measles-mcp-alpha..."
+	docker compose stop jenner-measles-mcp-alpha
+	docker compose rm -f jenner-measles-mcp-alpha
+
 stop-all:
 	@echo "Stopping all MCP services..."
 	docker compose down
@@ -238,6 +274,9 @@ logs-core:
 
 logs-measles:
 	docker compose logs -f jenner-measles-mcp
+
+logs-measles-alpha:
+	docker compose logs -f jenner-measles-mcp-alpha
 
 # Clean vectorstores
 clean:

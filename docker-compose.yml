@@ -26,3 +26,18 @@ services:
     env_file:
       - .env
     restart: unless-stopped
+
+  # Alpha measles MCP -- reuses the prod image but overrides the baked-in
+  # vectorstore via a volume mount to point at the new ###-chunked store.
+  jenner-measles-mcp-alpha:
+    image: jenner-measles-mcp:latest
+    container_name: jenner-measles-mcp-alpha
+    ports:
+        - "${PORT_MEASLES_ALPHA:-9767}:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+    volumes:
+      - ./vectorstore_measles_alpha:/app/vectorstore_measles:ro
+    depends_on:
+      - jenner-measles-mcp
