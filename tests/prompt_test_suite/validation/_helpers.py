@@ -1,8 +1,25 @@
 """Shared helpers for prompt output validators."""
 
+import json
 import re
 import sys
 from pathlib import Path
+
+
+def load_results_json(out_path: str) -> dict | None:
+    """Return the parsed results.json that lives next to the .out file, if any.
+
+    Validators should prefer this over regex parsing of stdout: the schema is
+    fixed by `BaseLaserModel.write_results()` in laser-measles. None means the
+    generated script didn't produce one — fall back to stdout parsing.
+    """
+    results_path = Path(out_path).parent / "results.json"
+    if not results_path.exists():
+        return None
+    try:
+        return json.loads(results_path.read_text())
+    except json.JSONDecodeError:
+        return None
 
 
 def load_stdout(out_path: str) -> str:
