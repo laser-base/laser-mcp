@@ -18,8 +18,12 @@ def load_results_json(out_path: str) -> dict | None:
         return None
     try:
         return json.loads(results_path.read_text())
-    except json.JSONDecodeError:
-        return None
+    except json.JSONDecodeError as exc:
+        fail(
+            f"invalid JSON in {results_path}: {exc}. "
+            "results.json exists but could not be parsed; "
+            "check the write_results() implementation."
+        )
 
 
 def load_stdout(out_path: str) -> str:
