@@ -21,7 +21,9 @@ Defaults match iterative_test_runner.py, plus:
 import argparse
 import asyncio
 import json
+import os
 import re
+import signal
 import sys
 import time
 from collections import Counter
@@ -268,23 +270,41 @@ def build_retry_prompt(original_prompt, code, stderr, stdout, returncode, valida
 # ── async helpers ────────────────────────────────────────────────────────────
 
 async def run_subprocess(python: str, code_path: Path, cwd: Path):
-    """Async subprocess runner with timeout. Returns (stdout, stderr, returncode)."""
+    """Async subprocess runner with timeout. Returns (stdout, stderr, returncode).
+
+    Spawns the child in a new session/process group so we can kill the whole
+    tree on timeout. Without this, a script using multiprocessing leaves its
+    Pool workers alive after we SIGKILL the parent — those orphans still hold
+    the stdout/stderr write fds, so proc.communicate() never sees EOF and the
+    timeout cleanup hangs.
+    """
     proc = await asyncio.create_subprocess_exec(
         python, str(code_path.resolve()),
         cwd=str(cwd.resolve()),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        start_new_session=True,
     )
     try:
         stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=SUBPROC_TIMEOUT_S)
         return stdout_b.decode(errors="replace"), stderr_b.decode(errors="replace"), proc.returncode
     except asyncio.TimeoutError:
-        proc.kill()
+        # Kill the whole process group, not just the parent.
         try:
-            await proc.wait()
-        except Exception:
-            pass
-        return "", f"TimeoutExpired: script ran >{SUBPROC_TIMEOUT_S}s", -1
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # parent already exited
+        # Drain whatever the parent buffered before death; with the group
+        # killed the pipes will close and communicate() returns promptly.
+        try:
+            stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=5)
+            partial_stdout = stdout_b.decode(errors="replace")
+            partial_stderr = stderr_b.decode(errors="replace")
+        except asyncio.TimeoutError:
+            partial_stdout, partial_stderr = "", ""
+        return (partial_stdout,
+                partial_stderr + f"\nTimeoutExpired: script ran >{SUBPROC_TIMEOUT_S}s",
+                -1)
 
 
 async def validate(label: str, out_path: Path, python: str, validation_dir: Path):
