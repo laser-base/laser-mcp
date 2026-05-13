@@ -343,17 +343,22 @@ async def one_attempt(session, prompt, out_dir, python, label, attempt,
     out_path = out_dir / f"{stem}.out"
     code_path.write_text(code)
 
+    # Per-attempt working directory: isolates every output the generated
+    # script produces (results.json, PNG figures, ad-hoc CSV, etc.) from
+    # concurrent attempts. Without this, multiple attempts running with
+    # subproc-cap > 1 race on writes to shared filenames in out_dir.
+    attempt_cwd = out_dir / stem
+    attempt_cwd.mkdir(parents=True, exist_ok=True)
+
     async with subproc_sem:
-        stdout, stderr, returncode = await run_subprocess(python, code_path, out_dir)
-        # Snapshot results.json (written by model.write_results() in the
-        # generated script) to a per-attempt filename, atomically with respect
-        # to other concurrent attempts that share this cwd. Without this,
-        # the next attempt's results.json would clobber this one before its
-        # validator can read it, since out_dir is shared across all 20 prompts
-        # in a run.
-        shared_results = out_dir / "results.json"
-        if shared_results.exists():
-            shared_results.replace(out_dir / f"{stem}.results.json")
+        stdout, stderr, returncode = await run_subprocess(python, code_path, attempt_cwd)
+        # Hoist results.json out of attempt_cwd up to out_dir/<stem>.results.json
+        # so the validator helper (which keys off the .out file path) finds it.
+        # Any other output files stay in attempt_cwd; PNG validators derive
+        # attempt_cwd from sys.argv[1] to locate them.
+        results_in_cwd = attempt_cwd / "results.json"
+        if results_in_cwd.exists():
+            results_in_cwd.replace(out_dir / f"{stem}.results.json")
 
     combined = ""
     if stdout:

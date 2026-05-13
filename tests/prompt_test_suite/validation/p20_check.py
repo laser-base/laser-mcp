@@ -2,14 +2,15 @@
 import re
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent))
-from _helpers import load_stdout, png_exists, ok, fail
+from _helpers import attempt_cwd_for, fail, load_stdout, ok, png_exists
 
 stdout = load_stdout(sys.argv[1])
 
-# Check PNG saved
+# Check PNG saved (per-attempt cwd first, then tests/ for legacy hardcoded paths)
 tests_dir = Path(__file__).parent.parent.parent
-found, info = png_exists(stdout, cwd=tests_dir)
+found, info = png_exists(stdout, cwd=[attempt_cwd_for(sys.argv[1]), tests_dir])
 if not found:
     fail(f"comparison PNG not saved: {info}")
 
