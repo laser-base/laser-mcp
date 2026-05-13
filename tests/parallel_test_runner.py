@@ -323,9 +323,11 @@ async def validate(label: str, out_path: Path, python: str, validation_dir: Path
 
 
 async def one_attempt(session, prompt, out_dir, python, label, attempt,
-                      validation_dir, subproc_sem, mcp_sem, display=None):
-    async with mcp_sem:
-        gen_result = await session.call_tool("generate_code", {"prompt": prompt})
+                      validation_dir, subproc_sem, display=None):
+    # mcp_sem is held by the caller (run_prompt_iteratively) for the whole
+    # prompt lifecycle, so --parallel actually caps end-to-end prompts in
+    # flight rather than just concurrent generate_code calls.
+    gen_result = await session.call_tool("generate_code", {"prompt": prompt})
 
     if gen_result.structuredContent is None:
         error_text = gen_result.content[0].text if gen_result.content else "server error"
@@ -385,39 +387,44 @@ async def one_attempt(session, prompt, out_dir, python, label, attempt,
 async def run_prompt_iteratively(session, label, original_prompt, out_dir, python,
                                  max_iter, validation_dir, subproc_sem, mcp_sem,
                                  display=None):
-    attempts = []
-    prompt = original_prompt
-    t0 = time.time()
-    if display:
-        display.prompt_start(label)
+    # Hold mcp_sem for the entire prompt (all retry attempts + validations).
+    # --parallel caps end-to-end prompts in flight, not just concurrent MCP
+    # calls. With --parallel 1 only one prompt is in any state of execution
+    # at a time; with the default 10 up to 10 prompts are in flight.
+    async with mcp_sem:
+        attempts = []
+        prompt = original_prompt
+        t0 = time.time()
+        if display:
+            display.prompt_start(label)
 
-    for attempt in range(1, max_iter + 1):
-        rec = await one_attempt(session, prompt, out_dir, python, label, attempt,
-                                validation_dir, subproc_sem, mcp_sem, display=display)
-        attempts.append(rec)
-        if rec["validated_pass"]:
-            if display:
-                display.prompt_pass(label, attempt, time.time() - t0)
-            break
-        if attempt < max_iter:
-            code_text = rec["code_path"].read_text() if rec["code_path"] else ""
-            prompt = build_retry_prompt(original_prompt, code_text,
-                                        rec["stderr"], rec["stdout"], rec["returncode"],
-                                        validation_msg=rec.get("validation_msg", ""))
-            if display:
-                display.attempt_fail(label, attempt, rec["error_type"])
-        else:
-            if display:
-                display.prompt_giveup(label, max_iter, time.time() - t0)
+        for attempt in range(1, max_iter + 1):
+            rec = await one_attempt(session, prompt, out_dir, python, label, attempt,
+                                    validation_dir, subproc_sem, display=display)
+            attempts.append(rec)
+            if rec["validated_pass"]:
+                if display:
+                    display.prompt_pass(label, attempt, time.time() - t0)
+                break
+            if attempt < max_iter:
+                code_text = rec["code_path"].read_text() if rec["code_path"] else ""
+                prompt = build_retry_prompt(original_prompt, code_text,
+                                            rec["stderr"], rec["stdout"], rec["returncode"],
+                                            validation_msg=rec.get("validation_msg", ""))
+                if display:
+                    display.attempt_fail(label, attempt, rec["error_type"])
+            else:
+                if display:
+                    display.prompt_giveup(label, max_iter, time.time() - t0)
 
-    final = attempts[-1]
-    return {"label": label,
-            "passed": final["validated_pass"],
-            "attempts_taken": len(attempts),
-            "passed_on_attempt": len(attempts) if final["validated_pass"] else None,
-            "error_sequence": [r["error_type"] for r in attempts],
-            "final_validation_msg": final["validation_msg"],
-            "elapsed_s": round(time.time() - t0, 1)}
+        final = attempts[-1]
+        return {"label": label,
+                "passed": final["validated_pass"],
+                "attempts_taken": len(attempts),
+                "passed_on_attempt": len(attempts) if final["validated_pass"] else None,
+                "error_sequence": [r["error_type"] for r in attempts],
+                "final_validation_msg": final["validation_msg"],
+                "elapsed_s": round(time.time() - t0, 1)}
 
 
 # ── main ─────────────────────────────────────────────────────────────────────
@@ -440,6 +447,17 @@ async def main_async(args):
         p = prompts_dir / f"{label}_prompt.txt"
         if p.exists():
             prompt_labels.append((label, p.read_text().strip()))
+
+    # Fail fast if no prompts matched. A no-op run that exits 0 looks like a
+    # pass in CI; a typo in --prompts or the wrong --suite-dir should be loud.
+    if not prompt_labels:
+        if requested:
+            print(f"ERROR: --prompts {sorted(requested)!r} matched no prompt files under "
+                  f"{prompts_dir}. Available: p01..p{N_PROMPTS:02d}.")
+        else:
+            print(f"ERROR: no prompt files found under {prompts_dir}. "
+                  f"Is --suite-dir pointing at the right tree?")
+        return 2
 
     phase = f"[{args.label}] " if args.label else ""
     print(f"\n{phase}Parallel test run — {len(prompt_labels)} prompts, "
@@ -467,6 +485,28 @@ async def main_async(args):
                     vi = await session.call_tool("version_info", {})
                     info = vi.structuredContent or {}
                     display.header(info)
+                    # Guard against API drift: if the server's ingested docs
+                    # are a different laser-core version than what's installed
+                    # locally, the LLM may emit code against the wrong API and
+                    # we'd blame the prompt. Same behaviour as the iterative
+                    # runner. --force overrides.
+                    docs_ver = info.get("laser_core_docs_version", "unknown")
+                    try:
+                        import importlib.metadata
+                        local_ver = importlib.metadata.version("laser-core")
+                    except Exception:
+                        local_ver = "unknown"
+                    if (docs_ver != "unknown" and local_ver != "unknown"
+                            and docs_ver != local_ver):
+                        msg = (f"VERSION MISMATCH: server docs={docs_ver}, "
+                               f"local install={local_ver}. Generated code may "
+                               f"use the wrong API; re-ingest the docs that "
+                               f"match {local_ver}, or pass --force to run anyway.")
+                        if args.force:
+                            print(f"WARNING: {msg}\n")
+                        else:
+                            print(f"ERROR: {msg}")
+                            return 2
                 except Exception as e:
                     if isinstance(display, LogDisplay):
                         print(f"Warning: version_info failed: {e}\n")
@@ -546,6 +586,9 @@ def main():
                         help="Max concurrent local python3.11 processes (>= 1, default: 8)")
     parser.add_argument("--no-tui", action="store_true",
                         help="Disable the live TUI table; print plain log lines instead")
+    parser.add_argument("--force", action="store_true",
+                        help="Run even if the server's laser-core docs version "
+                             "doesn't match the locally-installed laser-core")
     args = parser.parse_args()
     sys.exit(asyncio.run(main_async(args)))
 
