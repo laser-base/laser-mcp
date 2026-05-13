@@ -318,7 +318,7 @@ test-suite-ci:
 # Clean vectorstores
 clean:
 	@echo "Removing vectorstore directories..."
-	rm -rf vectorstore vectorstore_measles
+	rm -rf vectorstore vectorstore_measles vectorstore_measles_alpha
 	@echo "Vectorstores removed."
 
 # Clean everything including venv
