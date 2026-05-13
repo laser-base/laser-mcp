@@ -1,1 +1,1 @@
-Run an individual-based measles simulation in a single population of 100,000 people for 180 days. Introduce 10 infectious individuals at the start. I want to know the peak number of infectious individuals and the day that peak occurred.
+Run an individual-based measles simulation in a single population of 100,000 people for 180 days. Introduce 10 infectious individuals at the start. I want to know the peak number of infectious individuals and the day that peak occurred. Also save the standard results file via model.write_results().

@@ -1,29 +1,46 @@
-"""p05: 2 patches, gravity travel — fraction infected per community."""
+"""p05: 2 patches, gravity travel — fraction infected per community.
+
+Primary: ``summary.attack_rate_per_patch`` from results.json (2 values).
+Fallback: stdout regex.
+"""
 import re
-import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, ok, fail
+import sys
+from pathlib import Path
 
-from _helpers import strip_progress_bars
+sys.path.insert(0, str(Path(__file__).parent))
+from _helpers import fail, load_results_json, load_stdout, ok, strip_progress_bars
+
+EXPECTED_N = 2
+
+
+def _check(vals: list[float]) -> None:
+    for i, v in enumerate(vals):
+        if v <= 0:
+            fail(f"community {i} fraction infected = {v:.4f}, expected > 0")
+        if v > 1.0:
+            fail(f"community {i} fraction infected = {v:.4f}, expected <= 1.0")
+    ok(f"community fractions infected: {', '.join(f'{v:.3f}' for v in vals)}")
+
+
+# ── Primary: results.json ────────────────────────────────────────────────────
+data = load_results_json(sys.argv[1])
+if data is not None:
+    rates = data.get("summary", {}).get("attack_rate_per_patch")
+    if rates is None:
+        fail("results.json present but summary.attack_rate_per_patch is null; "
+             "use StateTracker with aggregation_level=0 for per-community output")
+    if len(rates) < EXPECTED_N:
+        fail(f"expected {EXPECTED_N} per-community attack rates, found {len(rates)}: {rates}")
+    _check([float(r) for r in rates[:EXPECTED_N]])
+
+# ── Fallback: regex on stdout ────────────────────────────────────────────────
 stdout = strip_progress_bars(load_stdout(sys.argv[1]))
-
-# Accept fractions (0.xx) or percentages (xx.xx%)
 fractions = re.findall(r"(\d+(?:\.\d+)?)\s*%", stdout)
 if not fractions:
-    # Try bare decimals near "infected" or "fraction"
     fractions = re.findall(r"(?:infected|fraction)[^\d]*(\d+(?:\.\d+)?)", stdout, re.IGNORECASE)
-if len(fractions) < 2:
-    fail(f"expected 2 infected fractions/percentages, found {len(fractions)}: {fractions}")
+if len(fractions) < EXPECTED_N:
+    fail(f"expected {EXPECTED_N} infected fractions/percentages, found {len(fractions)}: {fractions}")
 
-vals = [float(f) for f in fractions[:2]]
-# Normalise: percentages > 1 are already %, bare decimals <= 1 convert
-for i, v in enumerate(vals):
-    if v > 1:
-        vals[i] = v / 100.0
-
-for i, v in enumerate(vals):
-    if v <= 0:
-        fail(f"community {i} fraction infected = {v:.4f}, expected > 0")
-    if v > 1.0:
-        fail(f"community {i} fraction infected = {v:.4f}, expected <= 1.0")
-
-ok(f"community fractions infected: {vals[0]:.3f}, {vals[1]:.3f}")
+vals = [float(f) for f in fractions[:EXPECTED_N]]
+vals = [v / 100.0 if v > 1 else v for v in vals]
+_check(vals)
