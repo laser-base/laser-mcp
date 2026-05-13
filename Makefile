@@ -171,10 +171,19 @@ ingest-measles-alpha: _build-ingest-image
 		laser-ingest python ingest.py combined_mkdocs.alpha.md vectorstore_measles_alpha
 	@echo "Measles ALPHA vectorstore built at vectorstore_measles_alpha/"
 
-# Build both vectorstores
+# Build all vectorstores: core + measles (prod) + measles alpha.
+# ingest-measles-alpha is skipped only if its source markdown is missing,
+# so contributors who haven't pulled the alpha combined_mkdocs.md don't
+# get a confusing failure on `make ingest-all`.
 ingest-all: ingest-core ingest-measles
+	@if [ -f "$(COMBINED_MD_ALPHA)" ]; then \
+		$(MAKE) ingest-measles-alpha; \
+	else \
+		echo "Skipping ingest-measles-alpha: $(COMBINED_MD_ALPHA) not found."; \
+		echo "Run 'make ingest-measles-alpha COMBINED_MD_ALPHA=<path>' to build it."; \
+	fi
 	@echo ""
-	@echo "Both vectorstores built successfully!"
+	@echo "All vectorstores built (core + measles + alpha if source was present)."
 
 # Build Docker images
 build-core:
