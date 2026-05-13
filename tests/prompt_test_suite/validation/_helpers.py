@@ -7,23 +7,34 @@ from pathlib import Path
 
 
 def load_results_json(out_path: str) -> dict | None:
-    """Return the parsed results.json that lives next to the .out file, if any.
+    """Return the parsed results.json that belongs to this attempt, if any.
 
     Validators should prefer this over regex parsing of stdout: the schema is
     fixed by `BaseLaserModel.write_results()` in laser-measles. None means the
     generated script didn't produce one — fall back to stdout parsing.
+
+    Looks in two places (in order):
+      1. ``<stem>.results.json`` next to the .out file — a per-attempt
+         snapshot taken by the runner immediately after the subprocess exits,
+         to avoid races between concurrent prompts that all write to
+         ``results.json`` in the shared cwd.
+      2. ``results.json`` next to the .out file — legacy location, used when
+         only one prompt at a time writes the file (e.g. before the runner
+         snapshot landed).
     """
-    results_path = Path(out_path).parent / "results.json"
-    if not results_path.exists():
-        return None
-    try:
-        return json.loads(results_path.read_text())
-    except json.JSONDecodeError as exc:
-        fail(
-            f"invalid JSON in {results_path}: {exc}. "
-            "results.json exists but could not be parsed; "
-            "check the write_results() implementation."
-        )
+    p = Path(out_path)
+    for candidate in (p.parent / f"{p.stem}.results.json", p.parent / "results.json"):
+        if not candidate.exists():
+            continue
+        try:
+            return json.loads(candidate.read_text())
+        except json.JSONDecodeError as exc:
+            fail(
+                f"invalid JSON in {candidate}: {exc}. "
+                "File exists but could not be parsed; "
+                "check the write_results() output."
+            )
+    return None
 
 
 def load_stdout(out_path: str) -> str:
