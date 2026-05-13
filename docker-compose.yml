@@ -39,5 +39,3 @@ services:
     restart: unless-stopped
     volumes:
       - ./vectorstore_measles_alpha:/app/vectorstore_measles:ro
-    depends_on:
-      - jenner-measles-mcp
