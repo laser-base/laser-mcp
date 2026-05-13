@@ -150,7 +150,7 @@ ingest-measles: _build-ingest-image
 	@echo "Measles vectorstore built at vectorstore_measles/"
 
 # Build measles ALPHA vectorstore from the new mkdocs layout (laser-measles 0.11.2+).
-# Source: combined_mkdocs.eval.md (or override via COMBINED_MD_ALPHA=/path)
+# Source: combined_mkdocs.alpha.md (or override via COMBINED_MD_ALPHA=/path)
 ingest-measles-alpha: _build-ingest-image
 	@echo "Building measles ALPHA vectorstore from: $(COMBINED_MD_ALPHA)"
 	@if [ ! -f "$(COMBINED_MD_ALPHA)" ]; then \
