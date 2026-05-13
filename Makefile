@@ -4,6 +4,7 @@
         run-core run-measles run-measles-alpha run-all \
         stop-core stop-measles stop-measles-alpha stop-all \
         status logs-core logs-measles logs-measles-alpha \
+        test-suite test-suite-ci \
         clean clean-all _build-ingest-image
 
 # Path to the combined markdown produced by laser-measles `make docs-jenner`
@@ -68,6 +69,12 @@ help:
 	@echo "  make status        - Show running container status"
 	@echo "  make logs-core     - Tail logs for jenner-mcp"
 	@echo "  make logs-measles  - Tail logs for jenner-measles-mcp"
+	@echo ""
+	@echo "Run Test Suite (parallel 20-prompt runner):"
+	@echo "  make test-suite                              - Run against local alpha (default)"
+	@echo "  make test-suite SERVER=<url>                 - Override MCP endpoint"
+	@echo "  make test-suite LABEL=<name>                 - Custom run label"
+	@echo "  make test-suite-ci                           - Same, with --no-tui for CI / scripts"
 	@echo ""
 	@echo "Port Configuration:"
 	@echo "  make run-core PORT_CORE=8000       - Override core port"
@@ -277,6 +284,27 @@ logs-measles:
 
 logs-measles-alpha:
 	docker compose logs -f jenner-measles-mcp-alpha
+
+# Run the 20-prompt parallel test suite against an MCP endpoint.
+# Defaults to local alpha (http://localhost:9767/mcp).
+# Usage:
+#   make test-suite                                     # alpha at default port
+#   make test-suite SERVER=http://4.155.180.84/mcp      # remote beta
+#   make test-suite LABEL=PRE-PROD-CHECK                # custom run label
+SERVER ?= http://localhost:$(PORT_MEASLES_ALPHA)/mcp
+LABEL  ?= INTEGRATION-RUN
+PARALLEL ?= 10
+
+test-suite:
+	@echo "Running 20-prompt parallel suite"
+	@echo "  server:   $(SERVER)"
+	@echo "  label:    $(LABEL)"
+	@echo "  parallel: $(PARALLEL)"
+	$(PYTHON) tests/parallel_test_runner.py --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL)
+
+# Same as test-suite but force the plain log output (no TUI). Use in CI / scripts.
+test-suite-ci:
+	$(PYTHON) tests/parallel_test_runner.py --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL) --no-tui
 
 # Clean vectorstores
 clean:
