@@ -14,7 +14,7 @@ Usage:
         [--parallel N] [--subprocess-cap N]
 
 Defaults match iterative_test_runner.py, plus:
-    --parallel        20   (max prompts in flight at once)
+    --parallel        10   (max prompts in flight at once)
     --subprocess-cap  8    (max local python3.11 processes at once)
 """
 
