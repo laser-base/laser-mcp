@@ -256,9 +256,12 @@ run-measles-alpha: _check-env
 	@echo "jenner-measles-mcp-alpha running on port $(PORT_MEASLES_ALPHA). Logs: make logs-measles-alpha"
 
 run-all: _check-env
-	@echo "Starting all MCP daemons..."
-	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d
-	@echo "All services running."
+	@echo "Starting prod MCP daemons (core + measles)..."
+	@echo "  Alpha (jenner-measles-mcp-alpha) is intentionally NOT started here —"
+	@echo "  it's opt-in via 'make run-measles-alpha' since it requires a"
+	@echo "  separately-built vectorstore_measles_alpha/."
+	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) docker compose up -d laser-mcp jenner-measles-mcp
+	@echo "All prod services running."
 
 # Stop containers
 stop-core:
