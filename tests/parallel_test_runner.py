@@ -346,6 +346,15 @@ async def one_attempt(session, prompt, out_dir, python, label, attempt,
 
     async with subproc_sem:
         stdout, stderr, returncode = await run_subprocess(python, code_path, out_dir)
+        # Snapshot results.json (written by model.write_results() in the
+        # generated script) to a per-attempt filename, atomically with respect
+        # to other concurrent attempts that share this cwd. Without this,
+        # the next attempt's results.json would clobber this one before its
+        # validator can read it, since out_dir is shared across all 20 prompts
+        # in a run.
+        shared_results = out_dir / "results.json"
+        if shared_results.exists():
+            shared_results.replace(out_dir / f"{stem}.results.json")
 
     combined = ""
     if stdout:
