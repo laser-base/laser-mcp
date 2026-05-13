@@ -507,20 +507,38 @@ async def main_async(args):
     return 0 if not never_passed else 1
 
 
+def _positive_int(value: str) -> int:
+    """argparse `type=` validator: parses as int and requires the value to be >= 1.
+
+    `--max-iter` < 1 leaves `attempts` empty so the final `attempts[-1]`
+    access raises IndexError. `--parallel` and `--subprocess-cap` < 1 produce
+    a degenerate Semaphore (0 = nothing can acquire, negative = ValueError on
+    construction). Validate at the boundary instead.
+    """
+    try:
+        ivalue = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"expected an integer, got {value!r}") from exc
+    if ivalue < 1:
+        raise argparse.ArgumentTypeError(f"must be >= 1, got {ivalue}")
+    return ivalue
+
+
 def main():
     parser = argparse.ArgumentParser(description="Parallel prompt test runner (async fanout)")
     parser.add_argument("--server", default="http://localhost:9766/mcp")
     parser.add_argument("--python", default="/usr/bin/python3.11")
-    parser.add_argument("--max-iter", type=int, default=3)
+    parser.add_argument("--max-iter", type=_positive_int, default=3,
+                        help="Per-prompt retry cap (>= 1, default: 3)")
     parser.add_argument("--out-dir", default=None)
     parser.add_argument("--suite-dir", default=None)
     parser.add_argument("--prompts", default=None,
                         help="Comma-separated list, e.g. p01,p02,p04")
     parser.add_argument("--label", default=None)
-    parser.add_argument("--parallel", type=int, default=10,
-                        help="Max prompts in flight at once (default: 10)")
-    parser.add_argument("--subprocess-cap", type=int, default=8,
-                        help="Max concurrent local python3.11 processes (default: 8)")
+    parser.add_argument("--parallel", type=_positive_int, default=10,
+                        help="Max prompts in flight at once (>= 1, default: 10)")
+    parser.add_argument("--subprocess-cap", type=_positive_int, default=8,
+                        help="Max concurrent local python3.11 processes (>= 1, default: 8)")
     parser.add_argument("--no-tui", action="store_true",
                         help="Disable the live TUI table; print plain log lines instead")
     args = parser.parse_args()
