@@ -130,31 +130,51 @@ class LiveDisplay:
                 "t_start": None, "t_end": None,
             })
 
+    # State updates use atomic dict-slot replacement rather than mutating the
+    # dict in place. Rich's Live refreshes _render() from a background thread
+    # while asyncio tasks call these methods from the event-loop thread; an
+    # in-place mutation pattern like "set status=RUN then set t_start=now"
+    # can be observed mid-flight by the renderer, which then computes
+    # ``time.time() - None`` and crashes the live display. The replacement
+    # pattern relies on the GIL guaranteeing ``self.state[label] = new_dict``
+    # is atomic — the renderer's local reference (``s = self.state[label]``)
+    # always sees a fully-populated dict.
+
     def prompt_start(self, label):
-        s = self.state.setdefault(label, {})
-        s["status"] = "RUN"
-        s["attempt"] = 1
-        s["errors"] = []
-        s["t_start"] = time.time()
-        s["t_end"] = None
+        self.state[label] = {
+            "status": "RUN",
+            "attempt": 1,
+            "errors": [],
+            "t_start": time.time(),
+            "t_end": None,
+        }
 
     def attempt_fail(self, label, attempt, err):
         s = self.state[label]
-        s["errors"].append(err)
-        s["attempt"] = attempt + 1
-        # Status stays "RUN" — about to retry
+        self.state[label] = {
+            **s,
+            "errors": [*s["errors"], err],
+            "attempt": attempt + 1,
+            # Status stays "RUN" — about to retry
+        }
 
     def prompt_pass(self, label, attempt, elapsed):
         s = self.state[label]
-        s["status"] = "PASS"
-        s["attempt"] = attempt
-        s["t_end"] = time.time()
+        self.state[label] = {
+            **s,
+            "status": "PASS",
+            "attempt": attempt,
+            "t_end": time.time(),
+        }
 
     def prompt_giveup(self, label, max_iter, elapsed):
         s = self.state[label]
-        s["status"] = "FAIL"
-        s["attempt"] = max_iter
-        s["t_end"] = time.time()
+        self.state[label] = {
+            **s,
+            "status": "FAIL",
+            "attempt": max_iter,
+            "t_end": time.time(),
+        }
 
     def _render(self):
         wall = time.time() - self.t0
