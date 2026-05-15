@@ -1,29 +1,37 @@
-"""p05: 2 patches, gravity travel — fraction infected per community."""
-import re
-import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, ok, fail
+"""p05: 2 patches, gravity travel — fraction infected per community.
 
-from _helpers import strip_progress_bars
-stdout = strip_progress_bars(load_stdout(sys.argv[1]))
+JSON-first validator. Reads ``summary.attack_rate_per_group`` from the
+results.json that ResultsWriter writes at end of run. No stdout regex —
+the prompt explicitly asks for ResultsWriter + ``aggregation_level=0``,
+so the JSON is the contract.
 
-# Accept fractions (0.xx) or percentages (xx.xx%)
-fractions = re.findall(r"(\d+(?:\.\d+)?)\s*%", stdout)
-if not fractions:
-    # Try bare decimals near "infected" or "fraction"
-    fractions = re.findall(r"(?:infected|fraction)[^\d]*(\d+(?:\.\d+)?)", stdout, re.IGNORECASE)
-if len(fractions) < 2:
-    fail(f"expected 2 infected fractions/percentages, found {len(fractions)}: {fractions}")
+If results.json is missing the validator fails loudly rather than
+falling back to stdout parsing. That's intentional: the goal of this
+migration is to make stdout-format drift (extra columns, different
+headers, tidied-up tables) stop breaking validation.
+"""
 
-vals = [float(f) for f in fractions[:2]]
-# Normalise: percentages > 1 are already %, bare decimals <= 1 convert
-for i, v in enumerate(vals):
-    if v > 1:
-        vals[i] = v / 100.0
+import sys
+from pathlib import Path
 
-for i, v in enumerate(vals):
-    if v <= 0:
-        fail(f"community {i} fraction infected = {v:.4f}, expected > 0")
-    if v > 1.0:
-        fail(f"community {i} fraction infected = {v:.4f}, expected <= 1.0")
+sys.path.insert(0, str(Path(__file__).parent))
+from _helpers import fail, load_results_json, ok
 
-ok(f"community fractions infected: {vals[0]:.3f}, {vals[1]:.3f}")
+EXPECTED_N_PATCHES = 2
+
+data = load_results_json(sys.argv[1])
+if data is None:
+    fail("results.json not found — the generated script must add a ResultsWriter component")
+
+rates = data.get("summary", {}).get("attack_rate_per_group")
+if rates is None:
+    fail("summary.attack_rate_per_group is null — configure StateTracker with aggregation_level=0")
+
+if len(rates) != EXPECTED_N_PATCHES:
+    fail(f"expected {EXPECTED_N_PATCHES} per-community attack rates, got {len(rates)}: {rates}")
+
+for i, v in enumerate(rates):
+    if not (0.0 < v <= 1.0):
+        fail(f"community {i} attack rate = {v:.4f}, expected in (0, 1]")
+
+ok(f"community attack rates: {rates[0]:.3f}, {rates[1]:.3f}")
