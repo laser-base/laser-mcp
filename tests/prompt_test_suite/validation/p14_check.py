@@ -1,32 +1,48 @@
-"""p14: radiation model, 5 communities ABM — mixing matrix + fraction infected."""
+"""p14: radiation model, 5 communities ABM — mixing matrix + fraction infected.
+
+JSON-first validator. The per-community attack rates come from
+``summary.attack_rate_per_group`` in results.json (written by
+ResultsWriter), not regex-parsing whatever format the LLM chose for
+stdout. The mixing matrix print is still checked via stdout regex —
+it's not part of the JSON schema, just an explicit ask in the prompt.
+
+If results.json is missing the validator fails loudly rather than
+falling back to stdout parsing. That's the point of the migration:
+stop chasing stdout format drift.
+"""
+
 import re
-import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, ok, fail
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from _helpers import fail, load_results_json, load_stdout, ok
+
+EXPECTED_N_PATCHES = 5
 
 stdout = load_stdout(sys.argv[1])
 
-# Mixing matrix should be present — look for rows of numbers
+# Mixing matrix: still a stdout-side requirement (not in the JSON schema).
+# Look for rows of bracketed numbers — at least one row constitutes evidence
+# that the matrix was printed.
 matrix_rows = re.findall(r"\[[\d\s.,eE+\-]+\]", stdout)
 if not matrix_rows:
-    fail("no mixing matrix found in output")
+    fail("no mixing matrix rows found in stdout (the prompt asks to print it)")
 
-# At least one fraction > 0 across communities.
-# Primary: look for decimal values on patch/community label lines (e.g. "patch_0: 0.0015").
-# The naive r"[^\d]*" pattern stops at the digit in "patch_0" and captures "0" — wrong.
-fractions = re.findall(
-    r"(?:patch|community|node|comm)[_\s]?\d+[^\d\n]*(\d+\.\d+)",
-    stdout, re.IGNORECASE
-)
-if not fractions:
-    # Fallback: value on same line as fraction/infected/attack keyword after a colon
-    fractions = re.findall(
-        r"(?:fraction|infected|attack)[^:\n]*:\s*([\d.]+)",
-        stdout, re.IGNORECASE
-    )
-if not fractions:
-    fail("no infected fractions found")
-vals = [float(f) if float(f) <= 1 else float(f) / 100 for f in fractions]
-if all(v == 0 for v in vals):
-    fail(f"all infected fractions are 0: {vals}")
+# Attack rates: JSON only. No stdout fallback.
+data = load_results_json(sys.argv[1])
+if data is None:
+    fail("results.json not found — the generated script must add a ResultsWriter component")
 
-ok(f"matrix rows = {len(matrix_rows)}, fractions = {[round(v, 3) for v in vals[:5]]}")
+rates = data.get("summary", {}).get("attack_rate_per_group")
+if rates is None:
+    fail("summary.attack_rate_per_group is null — configure StateTracker with aggregation_level=0")
+if len(rates) != EXPECTED_N_PATCHES:
+    fail(f"expected {EXPECTED_N_PATCHES} per-community attack rates, got {len(rates)}: {rates}")
+if all(v == 0 for v in rates):
+    fail(f"all per-community attack rates are 0: {rates}")
+for i, v in enumerate(rates):
+    if not (0.0 <= v <= 1.0):
+        fail(f"community {i} attack rate = {v:.4f}, expected in [0, 1]")
+
+ok(f"matrix rows = {len(matrix_rows)}, attack rates = {[round(v, 3) for v in rates]}")
