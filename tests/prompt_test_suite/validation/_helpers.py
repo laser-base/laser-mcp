@@ -48,18 +48,46 @@ def strip_progress_bars(text: str) -> str:
     return re.sub(r"\|[█ ]+\|.*\n?", "", text)
 
 
-def png_exists(stdout: str, cwd: Path | None = None) -> tuple[bool, str]:
-    """Check that a .png path mentioned in stdout exists on disk."""
+def png_exists(stdout: str, cwd: Path | list[Path] | None = None) -> tuple[bool, str]:
+    """Check that a .png path mentioned in stdout exists on disk.
+
+    ``cwd`` can be a single Path or a list of Paths. Each is tried in order
+    when resolving a relative png path. The runner now uses per-attempt
+    working directories, so the script's outputs land in
+    ``<out_dir>/<stem>/`` — callers typically derive that from
+    ``sys.argv[1]`` and pass it as the first candidate, plus any legacy
+    fallbacks (e.g. ``tests/``) as the second.
+    """
     paths = re.findall(r"[\w./\-]+\.png", stdout)
     if not paths:
         return False, "no .png path found in output"
+    candidates: list[Path | None] = []
+    if isinstance(cwd, list):
+        candidates.extend(cwd)
+    else:
+        candidates.append(cwd)
     for p in paths:
         path = Path(p)
-        if not path.is_absolute() and cwd:
-            path = cwd / p
-        if path.exists():
+        if path.is_absolute() and path.exists():
             return True, str(path)
+        for c in candidates:
+            if c is None:
+                continue
+            resolved = c / p
+            if resolved.exists():
+                return True, str(resolved)
     return False, f"png path(s) not found on disk: {paths}"
+
+
+def attempt_cwd_for(out_path: str) -> Path:
+    """Per-attempt working directory derived from the validator's `.out` arg.
+
+    The runner creates ``<out_dir>/<stem>/`` and runs the generated script
+    there, then hoists results.json back up alongside the .out file but
+    leaves PNG / CSV / other outputs in the per-attempt subdir.
+    """
+    p = Path(out_path)
+    return p.parent / p.stem
 
 
 def ok(msg: str) -> None:

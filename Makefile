@@ -4,6 +4,7 @@
         run-core run-measles run-all \
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
+        test-suite test-suite-ci \
         clean clean-all _build-ingest-image
 
 # Path to the combined markdown produced by laser-measles `make docs-jenner`
@@ -61,6 +62,13 @@ help:
 	@echo "  make status        - Show running container status"
 	@echo "  make logs-core     - Tail logs for jenner-mcp"
 	@echo "  make logs-measles  - Tail logs for jenner-measles-mcp"
+	@echo ""
+	@echo "Run Test Suite (parallel 20-prompt runner):"
+	@echo "  make test-suite                              - Run against local measles (default)"
+	@echo "  make test-suite SERVER=<url>                 - Override MCP endpoint"
+	@echo "  make test-suite LABEL=<name>                 - Custom run label"
+	@echo "  make test-suite PROMPTS=p16                  - Run a subset (comma-sep, e.g. p14,p18)"
+	@echo "  make test-suite-ci                           - Same, with --no-tui for CI / scripts"
 	@echo ""
 	@echo "Port Configuration:"
 	@echo "  make run-core PORT_CORE=8000       - Override core port"
@@ -238,6 +246,35 @@ logs-core:
 
 logs-measles:
 	docker compose logs -f jenner-measles-mcp
+
+# Run the 20-prompt parallel test suite against an MCP endpoint.
+# Defaults to the local measles server (http://localhost:$(PORT_MEASLES)/mcp).
+# Usage:
+#   make test-suite                                     # local measles at default port
+#   make test-suite SERVER=http://4.155.180.84/mcp      # remote beta
+#   make test-suite LABEL=PRE-PROD-CHECK                # custom run label
+SERVER ?= http://localhost:$(PORT_MEASLES)/mcp
+LABEL  ?= LOCAL-RUN
+PARALLEL ?= 10
+# Optional: comma-separated subset, e.g. PROMPTS=p16 or PROMPTS=p14,p18
+PROMPTS ?=
+# Quoted so a value with spaces or shell metacharacters reaches argparse intact.
+# --prompts itself is a plain comma-separated label list (validated by the
+# runner), so quoting the whole flag is safe.
+_PROMPTS_FLAG := $(if $(PROMPTS),--prompts "$(PROMPTS)",)
+
+test-suite:
+	@echo "Running parallel prompt suite"
+	@echo "  server:   $(SERVER)"
+	@echo "  label:    $(LABEL)"
+	@echo "  parallel: $(PARALLEL)"
+	@echo "  prompts:  $(if $(PROMPTS),$(PROMPTS),(all))"
+	@echo "  python:   $(PYTHON)"
+	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(SERVER)" --label "$(LABEL)" --parallel "$(PARALLEL)" $(_PROMPTS_FLAG)
+
+# Same as test-suite but force the plain log output (no TUI). Use in CI / scripts.
+test-suite-ci:
+	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(SERVER)" --label "$(LABEL)" --parallel "$(PARALLEL)" --no-tui $(_PROMPTS_FLAG)
 
 # Clean vectorstores
 clean:
