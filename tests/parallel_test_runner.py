@@ -448,6 +448,28 @@ async def main_async(args):
         if p.exists():
             prompt_labels.append((label, p.read_text().strip()))
 
+    # Fail fast on typos in --prompts. A request like --prompts p01,p99 used to
+    # silently run only p01 and exit 0 if it passed — masking the p99 typo
+    # under what looked like a green run. Reject any requested label that
+    # doesn't map to a known prompt file (or that's outside p01..pNN range).
+    if requested:
+        valid_range = {f"p{i:02d}" for i in range(1, N_PROMPTS + 1)}
+        found = {label for label, _ in prompt_labels}
+        unknown = requested - valid_range
+        missing_files = requested - found - unknown
+        if unknown or missing_files:
+            problems = []
+            if unknown:
+                problems.append(
+                    f"outside p01..p{N_PROMPTS:02d} range: {sorted(unknown)}"
+                )
+            if missing_files:
+                problems.append(
+                    f"no matching prompt file under {prompts_dir}: {sorted(missing_files)}"
+                )
+            print("ERROR: --prompts has problems — " + "; ".join(problems))
+            sys.exit(2)
+
     # Fail fast if no prompts matched. A no-op run that exits 0 looks like a
     # pass in CI; a typo in --prompts or the wrong --suite-dir should be loud.
     if not prompt_labels:
