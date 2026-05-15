@@ -67,6 +67,7 @@ help:
 	@echo "  make test-suite                              - Run against local measles (default)"
 	@echo "  make test-suite SERVER=<url>                 - Override MCP endpoint"
 	@echo "  make test-suite LABEL=<name>                 - Custom run label"
+	@echo "  make test-suite PROMPTS=p16                  - Run a subset (comma-sep, e.g. p14,p18)"
 	@echo "  make test-suite-ci                           - Same, with --no-tui for CI / scripts"
 	@echo ""
 	@echo "Port Configuration:"
@@ -255,17 +256,22 @@ logs-measles:
 SERVER ?= http://localhost:$(PORT_MEASLES)/mcp
 LABEL  ?= LOCAL-RUN
 PARALLEL ?= 10
+# Optional: comma-separated subset, e.g. PROMPTS=p16 or PROMPTS=p14,p18
+PROMPTS ?=
+_PROMPTS_FLAG := $(if $(PROMPTS),--prompts $(PROMPTS),)
 
 test-suite:
-	@echo "Running 20-prompt parallel suite"
+	@echo "Running parallel prompt suite"
 	@echo "  server:   $(SERVER)"
 	@echo "  label:    $(LABEL)"
 	@echo "  parallel: $(PARALLEL)"
-	$(PYTHON) tests/parallel_test_runner.py --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL)
+	@echo "  prompts:  $(if $(PROMPTS),$(PROMPTS),(all))"
+	@echo "  python:   $(PYTHON)"
+	$(PYTHON) tests/parallel_test_runner.py --python $(PYTHON) --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL) $(_PROMPTS_FLAG)
 
 # Same as test-suite but force the plain log output (no TUI). Use in CI / scripts.
 test-suite-ci:
-	$(PYTHON) tests/parallel_test_runner.py --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL) --no-tui
+	$(PYTHON) tests/parallel_test_runner.py --python $(PYTHON) --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL) --no-tui $(_PROMPTS_FLAG)
 
 # Clean vectorstores
 clean:
