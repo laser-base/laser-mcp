@@ -276,6 +276,14 @@ async def run_subprocess(python: str, code_path: Path, cwd: Path):
     Pool workers alive after we SIGKILL the parent — those orphans still hold
     the stdout/stderr write fds, so proc.communicate() never sees EOF and the
     timeout cleanup hangs.
+
+    Cleanup paths covered:
+      - Normal completion (stdout/stderr drained, rc captured)
+      - Subprocess timeout (SIGKILL the process group, drain partial buffers)
+      - Coroutine cancellation (Ctrl-C, sibling task raising and gather
+        cancelling pending tasks) — finally block SIGKILLs the process
+        group before propagating CancelledError so we don't leak a tree
+        of multiprocessing workers / numba subprocesses past the runner.
     """
     proc = await asyncio.create_subprocess_exec(
         python, str(code_path.resolve()),
@@ -285,25 +293,37 @@ async def run_subprocess(python: str, code_path: Path, cwd: Path):
         start_new_session=True,
     )
     try:
-        stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=SUBPROC_TIMEOUT_S)
-        return stdout_b.decode(errors="replace"), stderr_b.decode(errors="replace"), proc.returncode
-    except asyncio.TimeoutError:
-        # Kill the whole process group, not just the parent.
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass  # parent already exited
-        # Drain whatever the parent buffered before death; with the group
-        # killed the pipes will close and communicate() returns promptly.
-        try:
-            stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=5)
-            partial_stdout = stdout_b.decode(errors="replace")
-            partial_stderr = stderr_b.decode(errors="replace")
+            stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=SUBPROC_TIMEOUT_S)
+            return stdout_b.decode(errors="replace"), stderr_b.decode(errors="replace"), proc.returncode
         except asyncio.TimeoutError:
-            partial_stdout, partial_stderr = "", ""
-        return (partial_stdout,
-                partial_stderr + f"\nTimeoutExpired: script ran >{SUBPROC_TIMEOUT_S}s",
-                -1)
+            # Kill the whole process group, not just the parent.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass  # parent already exited
+            # Drain whatever the parent buffered before death; with the group
+            # killed the pipes will close and communicate() returns promptly.
+            try:
+                stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=5)
+                partial_stdout = stdout_b.decode(errors="replace")
+                partial_stderr = stderr_b.decode(errors="replace")
+            except asyncio.TimeoutError:
+                partial_stdout, partial_stderr = "", ""
+            return (partial_stdout,
+                    partial_stderr + f"\nTimeoutExpired: script ran >{SUBPROC_TIMEOUT_S}s",
+                    -1)
+    finally:
+        # If we got cancelled (Ctrl-C, sibling task raised and gather is
+        # tearing down peers, runner-level cleanup) the subprocess is still
+        # alive — SIGKILL the whole process group so its children don't keep
+        # running in the background. ProcessLookupError means it already
+        # finished cleanly; that's the happy path on normal returns.
+        if proc.returncode is None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
 
 async def validate(label: str, out_path: Path, python: str, validation_dir: Path):
