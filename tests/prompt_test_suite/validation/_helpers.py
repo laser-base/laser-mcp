@@ -1,8 +1,35 @@
 """Shared helpers for prompt output validators."""
 
+import json
 import re
 import sys
 from pathlib import Path
+
+
+def load_results_json(out_path: str) -> dict | None:
+    """Return the parsed results.json that belongs to this attempt, if any.
+
+    Validators should prefer this over regex-parsing stdout. The schema is
+    fixed by laser-measles ResultsWriter (group_ids,
+    group_aggregation_level, summary.{attack_rate,peak_*,final_state}_*).
+    Returns None when the generated script didn't produce a JSON file —
+    callers can either fail (require JSON path) or fall back to stdout.
+
+    Looks in two places:
+      1. ``<stem>.results.json`` next to the .out file (per-attempt snapshot
+         the runner hoists out of the working dir to avoid concurrent
+         prompts clobbering each other's results.json).
+      2. ``results.json`` next to the .out file (legacy single-prompt path).
+    """
+    p = Path(out_path)
+    for candidate in (p.parent / f"{p.stem}.results.json", p.parent / "results.json"):
+        if not candidate.exists():
+            continue
+        try:
+            return json.loads(candidate.read_text())
+        except json.JSONDecodeError as exc:
+            fail(f"invalid JSON in {candidate}: {exc}")
+    return None
 
 
 def load_stdout(out_path: str) -> str:
