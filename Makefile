@@ -258,7 +258,10 @@ LABEL  ?= LOCAL-RUN
 PARALLEL ?= 10
 # Optional: comma-separated subset, e.g. PROMPTS=p16 or PROMPTS=p14,p18
 PROMPTS ?=
-_PROMPTS_FLAG := $(if $(PROMPTS),--prompts $(PROMPTS),)
+# Quoted so a value with spaces or shell metacharacters reaches argparse intact.
+# --prompts itself is a plain comma-separated label list (validated by the
+# runner), so quoting the whole flag is safe.
+_PROMPTS_FLAG := $(if $(PROMPTS),--prompts "$(PROMPTS)",)
 
 test-suite:
 	@echo "Running parallel prompt suite"
@@ -267,11 +270,11 @@ test-suite:
 	@echo "  parallel: $(PARALLEL)"
 	@echo "  prompts:  $(if $(PROMPTS),$(PROMPTS),(all))"
 	@echo "  python:   $(PYTHON)"
-	$(PYTHON) tests/parallel_test_runner.py --python $(PYTHON) --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL) $(_PROMPTS_FLAG)
+	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(SERVER)" --label "$(LABEL)" --parallel "$(PARALLEL)" $(_PROMPTS_FLAG)
 
 # Same as test-suite but force the plain log output (no TUI). Use in CI / scripts.
 test-suite-ci:
-	$(PYTHON) tests/parallel_test_runner.py --python $(PYTHON) --server $(SERVER) --label $(LABEL) --parallel $(PARALLEL) --no-tui $(_PROMPTS_FLAG)
+	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(SERVER)" --label "$(LABEL)" --parallel "$(PARALLEL)" --no-tui $(_PROMPTS_FLAG)
 
 # Clean vectorstores
 clean:
