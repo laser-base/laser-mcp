@@ -9,7 +9,7 @@ tick -1), but the schema doesn't include INITIAL population, and the
 scenario's declared pop is also outside the JSON. So for the "did the
 population change" check we still need the LLM to print both numbers.
 The previous validator regex matched the same date-line twice and
-declared start == end; this version uses strategy 2 (collect all
+declared start == end; this version uses strategy 1 (collect all
 date-tagged population values, take first and last) as the primary
 path, with explicit label-based strategies only as fallbacks.
 """
