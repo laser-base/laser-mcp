@@ -37,6 +37,18 @@ if data is None:
 rates = data.get("summary", {}).get("attack_rate_per_group")
 if rates is None:
     fail("summary.attack_rate_per_group is null — configure StateTracker with aggregation_level=0")
+if not isinstance(rates, list):
+    fail(
+        "summary.attack_rate_per_group must be a list of numbers, "
+        f"got {type(rates).__name__}: {rates!r}"
+    )
+try:
+    rates = [float(v) for v in rates]
+except (TypeError, ValueError) as exc:
+    fail(
+        "summary.attack_rate_per_group must be a list of numbers; "
+        f"could not convert all elements to float: {rates!r} ({exc})"
+    )
 if len(rates) != EXPECTED_N_PATCHES:
     fail(f"expected {EXPECTED_N_PATCHES} per-community attack rates, got {len(rates)}: {rates}")
 if all(v == 0 for v in rates):
