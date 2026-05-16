@@ -1,59 +1,54 @@
-"""p07: 3 communities ABM, 6 months — overall peak + fraction infected per community."""
-import re
-import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, find_first_number, ok, fail
+"""p07: 3 communities ABM, 6 months — overall peak + fraction infected per community.
 
-stdout = load_stdout(sys.argv[1])
+JSON-first validator. Reads:
+  - summary.peak_infectious_global  — the "overall epidemic peak"
+  - summary.attack_rate_per_group   — per-community fraction-ever-infected
 
-peak = find_first_number(stdout, r"(?:overall\s+)?(?:epidemic\s+)?peak")
+No regex on stdout — the previous version had three strategies and still
+missed the LLM's "patch_0: infected = N / N => fraction = V" format.
+The prompt now asks explicitly for ResultsWriter + StateTracker
+aggregation_level=0; if results.json is missing the validator fails
+loudly rather than falling back to stdout parsing.
+
+Note on the "did infection spread" criterion: the prompt seeds only
+the first community, then relies on gravity migration to propagate.
+A reasonable LLM setup will see SOME secondary infection in the other
+two communities; a setup with too-weak migration produces zeros there.
+We accept any pattern as long as not ALL three communities are zero
+(which would mean the simulation didn't run a meaningful epidemic at all).
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from _helpers import coerce_rate_list, fail, load_results_json, ok
+
+EXPECTED_N_PATCHES = 3
+
+data = load_results_json(sys.argv[1])
+if data is None:
+    fail("results.json not found — the generated script must add a ResultsWriter component")
+
+summary = data.get("summary", {})
+
+peak = summary.get("peak_infectious_global")
 if peak is None:
-    fail("no peak infectious count found")
-if peak <= 0:
-    fail(f"peak = {peak}, expected > 0")
+    fail("summary.peak_infectious_global is null")
+if not isinstance(peak, (int, float)) or peak <= 0:
+    fail(f"peak_infectious_global = {peak!r}, expected positive number")
 
-# Find per-community infected fractions.
-# Accept any of:
-#   - decimal 0–1 fractions:  "patch_0 : 0.980"
-#   - percentages > 1:        "community fractions = [49.8, ...]" (divide by 100)
-#   - population counts:      "infected 48994 of 50000"  (divide by pop on same line)
-#
-# Strategy: after a line containing a fraction/infected/attack keyword,
-# collect numbers from that line and the following lines until a blank line.
-# Also accept any 0.xxx decimal anywhere in the output (clearly a fraction).
-vals = []
+rates_raw = summary.get("attack_rate_per_group")
+if rates_raw is None:
+    fail("summary.attack_rate_per_group is null — configure StateTracker with aggregation_level=0")
+rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_group")
 
-# Pass 1: 0.xxx decimals anywhere — unambiguously fractions
-for m in re.finditer(r"\b0\.\d{2,}\b", stdout):
-    v = float(m.group())
-    if 0 < v <= 1:
-        vals.append(v)
+if len(rates) != EXPECTED_N_PATCHES:
+    fail(f"expected {EXPECTED_N_PATCHES} per-community attack rates, got {len(rates)}: {rates}")
+for i, v in enumerate(rates):
+    if not (0.0 <= v <= 1.0):
+        fail(f"community {i} attack rate = {v:.4f}, expected in [0, 1]")
+if all(v == 0 for v in rates):
+    fail(f"all per-community attack rates are 0: {rates} — gravity migration didn't propagate infection")
 
-# Pass 2: if no decimals found, look for counts near fraction/infected keywords
-if not vals:
-    lines = stdout.splitlines()
-    in_section = False
-    for line in lines:
-        ll = line.lower()
-        if any(k in ll for k in ("fraction", "infected", "attack", "recover")):
-            in_section = True
-        if in_section:
-            # "X of Y" → X/Y (population count style)
-            for m in re.finditer(r"\b(\d+)\s+of\s+(\d+)\b", line, re.IGNORECASE):
-                num, denom = float(m.group(1)), float(m.group(2))
-                if denom > 0:
-                    vals.append(num / denom)
-            # "XX.X%" → XX.X/100 (percentage with explicit % sign)
-            for m in re.finditer(r"(\d+(?:\.\d+)?)\s*%", line):
-                v = float(m.group(1)) / 100
-                vals.append(v)
-        if in_section and not line.strip():
-            break  # blank line ends the section
-    # Keep only valid fractions
-    vals = [v for v in vals if 0 < v <= 1]
-
-if not vals:
-    fail("no per-community infected fractions found")
-if all(v == 0 for v in vals):
-    fail("all community fractions = 0")
-
-ok(f"peak = {int(peak)}, community fractions = {[round(v, 3) for v in vals[:3]]}")
+ok(f"peak = {int(peak)}, community attack rates = {[round(v, 3) for v in rates]}")
