@@ -23,9 +23,24 @@ data = load_results_json(sys.argv[1])
 if data is None:
     fail("results.json not found — the generated script must add a ResultsWriter component")
 
-rates = data.get("summary", {}).get("attack_rate_per_group")
-if rates is None:
+raw_rates = data.get("summary", {}).get("attack_rate_per_group")
+if raw_rates is None:
     fail("summary.attack_rate_per_group is null — configure StateTracker with aggregation_level=0")
+if not isinstance(raw_rates, list):
+    fail(
+        "summary.attack_rate_per_group must be a list of numeric values "
+        f"(got {type(raw_rates).__name__}: {raw_rates})"
+    )
+
+rates = []
+for i, raw_rate in enumerate(raw_rates):
+    try:
+        rates.append(float(raw_rate))
+    except (TypeError, ValueError):
+        fail(
+            "summary.attack_rate_per_group must contain only numeric values "
+            f"(element {i} is {raw_rate!r})"
+        )
 
 if len(rates) != EXPECTED_N_PATCHES:
     fail(f"expected {EXPECTED_N_PATCHES} per-community attack rates, got {len(rates)}: {rates}")
