@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from _helpers import fail, load_results_json, load_stdout, ok
+from _helpers import coerce_rate_list, fail, load_results_json, load_stdout, ok
 
 
 def _check_matrix(stdout: str) -> int:
@@ -34,11 +34,12 @@ _n_matrix_rows = _check_matrix(stdout)
 # ── Primary: results.json ────────────────────────────────────────────────────
 data = load_results_json(sys.argv[1])
 if data is not None:
-    rates = data.get("summary", {}).get("attack_rate_per_patch")
-    if rates is None:
+    rates_raw = data.get("summary", {}).get("attack_rate_per_patch")
+    if rates_raw is None:
         fail("results.json present but summary.attack_rate_per_patch is null; "
              "use StateTracker with aggregation_level=0 for per-patch output")
-    _check_fractions([float(r) for r in rates])
+    rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_patch")
+    _check_fractions(rates)
 
 # ── Fallback: regex on stdout (legacy path) ──────────────────────────────────
 # Note: the naive r"[^\d]*" pattern stops at the digit in "patch_0" and captures

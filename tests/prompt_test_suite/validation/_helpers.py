@@ -6,6 +6,27 @@ import sys
 from pathlib import Path
 
 
+def coerce_rate_list(value, field: str) -> list[float]:
+    """Coerce a JSON-loaded value to a list of floats, failing loud on bad shapes.
+
+    Validators reading ``summary.attack_rate_per_group`` and friends expect
+    a list of numeric values. If results.json comes back with an unexpected
+    type — a scalar, a dict, a list of strings, etc. — downstream code
+    (``len(...)``, range comparisons, ``min``/``max``) raises TypeError and
+    crashes the validator process instead of producing a clear INVALID line.
+    Centralise the type guards here so each validator gets the same message
+    on bad input.
+    """
+    if not isinstance(value, list):
+        fail(f"{field} must be a list, got {type(value).__name__}: {value!r}")
+    out: list[float] = []
+    for i, v in enumerate(value):
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            fail(f"{field}[{i}] must be numeric, got {type(v).__name__}: {v!r}")
+        out.append(float(v))
+    return out
+
+
 def load_results_json(out_path: str) -> dict | None:
     """Return the parsed results.json that belongs to this attempt, if any.
 
