@@ -62,7 +62,7 @@ if start is None or end is None:
         fsg = data.get("summary", {}).get("final_state_global") or {}
         if fsg:
             json_final = sum(fsg.values())
-    stdout_nocomma = re.sub(r"(\d),(\d{3})", r"\1\2", stdout)
+    stdout_nocomma = stdout.replace(",", "")
     pops = [int(n) for n in find_numbers(stdout_nocomma) if 50_000 <= n <= 5_000_000]
     if len(pops) < 2:
         fail(
