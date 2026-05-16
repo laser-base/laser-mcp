@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from _helpers import fail, load_results_json, ok
+from _helpers import coerce_rate_list, fail, load_results_json, ok
 
 EXPECTED_N_PATCHES = 2
 
@@ -23,24 +23,10 @@ data = load_results_json(sys.argv[1])
 if data is None:
     fail("results.json not found — the generated script must add a ResultsWriter component")
 
-raw_rates = data.get("summary", {}).get("attack_rate_per_group")
-if raw_rates is None:
+rates_raw = data.get("summary", {}).get("attack_rate_per_group")
+if rates_raw is None:
     fail("summary.attack_rate_per_group is null — configure StateTracker with aggregation_level=0")
-if not isinstance(raw_rates, list):
-    fail(
-        "summary.attack_rate_per_group must be a list of numeric values "
-        f"(got {type(raw_rates).__name__}: {raw_rates})"
-    )
-
-rates = []
-for i, raw_rate in enumerate(raw_rates):
-    try:
-        rates.append(float(raw_rate))
-    except (TypeError, ValueError):
-        fail(
-            "summary.attack_rate_per_group must contain only numeric values "
-            f"(element {i} is {raw_rate!r})"
-        )
+rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_group")
 
 if len(rates) != EXPECTED_N_PATCHES:
     fail(f"expected {EXPECTED_N_PATCHES} per-community attack rates, got {len(rates)}: {rates}")

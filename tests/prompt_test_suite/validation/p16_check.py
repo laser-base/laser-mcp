@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from _helpers import attempt_cwd_for, fail, load_results_json, load_stdout, ok, png_exists
+from _helpers import attempt_cwd_for, coerce_rate_list, fail, load_results_json, load_stdout, ok, png_exists
 
 MIN_EXPECTED_COMMUNITIES = 10  # two_cluster_scenario produces ~100; reject 2-cluster rollup
 
@@ -34,14 +34,15 @@ data = load_results_json(sys.argv[1])
 if data is None:
     fail("results.json not found — the generated script must add a ResultsWriter component")
 
-rates = data.get("summary", {}).get("attack_rate_per_group")
+rates_raw = data.get("summary", {}).get("attack_rate_per_group")
 n_groups = data.get("num_groups")
-if rates is None:
+if rates_raw is None:
     fail(
         "summary.attack_rate_per_group is null — configure StateTracker "
         "with aggregation_level matching the ID depth (use aggregation_level=1 "
         "for two_cluster_scenario's 'cluster_X:node_Y' IDs)"
     )
+rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_group")
 if not rates:
     fail("summary.attack_rate_per_group is empty")
 if n_groups is not None and len(rates) != n_groups:
