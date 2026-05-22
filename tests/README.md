@@ -8,7 +8,7 @@ Two independent suites share the same runner infrastructure:
 
 | Suite | Server | Suite dir | Default port |
 |-------|--------|-----------|--------------|
-| `jenner-measles-mcp` | laser-measles | `prompt_test_suite/` | 9766 |
+| `jenner-measles-mcp` | laser-measles | `prompt_test_suite_measles/` | 9766 |
 | `jenner-mcp` | laser-core | `prompt_test_suite_core/` | 9765 |
 
 ---
@@ -63,7 +63,7 @@ bash run_suite.sh [--suite measles|core] [--phase smoke|full|both]
                   [--max-iter N] [--smoke-threshold N] [--force]
 
 # Suite defaults:
-#   measles: --server http://localhost:9766/mcp   suite-dir prompt_test_suite/
+#   measles: --server http://localhost:9766/mcp   suite-dir prompt_test_suite_measles/
 #   core:    --server http://localhost:9765/mcp   suite-dir prompt_test_suite_core/
 
 # --phase smoke   runs only smoke prompts; exits 0 if ≥ threshold, 1 otherwise
@@ -85,7 +85,7 @@ bash run_suite.sh [--suite measles|core] [--phase smoke|full|both]
 | `run_prompt.py` | Standalone: send one prompt, run the code, save `.py` and `.out` |
 | `validate_run.py` | Standalone: re-validate a previous `run_prompt.py` output directory |
 | `server_info.py` | Print server version/model/chunk-count from a `version_info` call |
-| `prompt_test_suite/` | Measles prompts and validators |
+| `prompt_test_suite_measles/` | Measles prompts and validators |
 | `prompt_test_suite_core/` | laser-core prompts and validators |
 
 ---
@@ -100,7 +100,7 @@ depends on the previous error).
 # Measles suite against local alpha server
 python3.11 parallel_test_runner.py \
     --server http://localhost:9766/mcp \
-    --suite-dir prompt_test_suite \
+    --suite-dir prompt_test_suite_measles \
     --label my-label
 
 # Core suite
@@ -166,7 +166,7 @@ or API gap).
 
 ## Prompt suites
 
-### `prompt_test_suite/` — laser-measles (jenner-measles-mcp)
+### `prompt_test_suite_measles/` — laser-measles (jenner-measles-mcp)
 
 | Prompts | Topic |
 |---------|-------|

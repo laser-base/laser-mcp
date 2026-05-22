@@ -41,7 +41,7 @@ try:
 except ImportError:
     _HAS_RICH = False
 
-_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite"
+_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite_measles"
 N_PROMPTS = 20
 SUBPROC_TIMEOUT_S = 180
 

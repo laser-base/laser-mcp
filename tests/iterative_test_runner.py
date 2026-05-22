@@ -15,7 +15,7 @@ Defaults:
     --server   http://localhost:9766/mcp
     --python   /usr/bin/python3.11
     --max-iter 3
-    --out-dir  prompt_test_suite/output/iterative_TIMESTAMP/
+    --out-dir  prompt_test_suite_measles/output/iterative_TIMESTAMP/
     --prompts  all 20 prompts
     --label    (no label prefix in output)
 """
@@ -32,7 +32,7 @@ from pathlib import Path
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
-_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite"
+_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite_measles"
 N_PROMPTS = 20
 
 
@@ -411,7 +411,7 @@ def main():
     parser.add_argument("--out-dir", default=None)
     parser.add_argument("--suite-dir", default=None,
                         help="Root of prompt suite (contains prompts/ and validation/). "
-                             "Defaults to tests/prompt_test_suite/")
+                             "Defaults to tests/prompt_test_suite_measles/")
     parser.add_argument("--prompts", default=None, help="Comma-separated list of prompts to run, e.g. p01,p02,p04")
     parser.add_argument("--label", default=None, help="Phase label shown in output (e.g. SMOKE, FULL)")
     parser.add_argument("--force", action="store_true", help="Run even if laser-core docs version mismatches local install")
