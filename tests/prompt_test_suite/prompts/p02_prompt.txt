@@ -1,1 +1,1 @@
-Simulate measles in a single community of 50,000 people for one year using a biweekly timestep model. I want to know how many people have recovered by the end of the simulation.
+Simulate measles in a single community of 50,000 people for one year using a biweekly timestep model. I want to know how many people have recovered by the end of the simulation. Add a `ResultsWriter` component to `model.components` so the standard `results.json` is written automatically at end of run.
