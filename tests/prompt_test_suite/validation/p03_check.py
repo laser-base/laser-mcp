@@ -1,6 +1,6 @@
 """p03: ABM 100K, 180 days, 10 seeds — peak infectious + day of peak.
 
-Primary: ``summary.peak_infectious_global`` and ``summary.peak_day`` from
+Primary: ``summary.peak_infectious_global`` and ``summary.peak_tick`` from
 results.json. Fallback: stdout regex.
 """
 import sys
@@ -15,7 +15,7 @@ def _check(peak: float, day: float) -> None:
         fail(f"peak infectious = {peak}, expected > 0")
     if peak >= 100_000:
         fail(f"peak infectious = {peak} exceeds population (100,000)")
-    # peak_day is 0-indexed in the JSON schema, validator's bound is 1..180
+    # peak_tick is 0-indexed in the JSON schema, validator's bound is 1..180
     if not (0 <= day <= 180):
         fail(f"day of peak = {int(day)}, expected 0–180")
     ok(f"peak = {int(peak)} on day {int(day)}")
@@ -26,11 +26,11 @@ data = load_results_json(sys.argv[1])
 if data is not None:
     summary = data.get("summary", {})
     peak = summary.get("peak_infectious_global")
-    day = summary.get("peak_day")
+    day = summary.get("peak_tick")
     if peak is None:
         fail("results.json present but summary.peak_infectious_global is null")
     if day is None:
-        fail("results.json present but summary.peak_day is null")
+        fail("results.json present but summary.peak_tick is null")
     _check(float(peak), float(day))
 
 # ── Fallback: regex on stdout ────────────────────────────────────────────────
