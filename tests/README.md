@@ -79,13 +79,45 @@ bash run_suite.sh [--suite measles|core] [--phase smoke|full|both]
 
 | File | Purpose |
 |------|---------|
-| `run_suite.sh` | Two-phase orchestrator for both measles and core suites (`--suite measles|core`) |
-| `iterative_test_runner.py` | Core runner — sends prompt, runs code, validates, retries with error feedback |
+| `run_suite.sh` | Two-phase orchestrator for both measles and core suites (`--suite measles|core`) — wraps `iterative_test_runner.py` |
+| `iterative_test_runner.py` | Serial runner — sends prompt, runs code, validates, retries with error feedback |
+| `parallel_test_runner.py` | Same retry behavior as iterative, but fans prompts out concurrently over one MCP session. Faster wall-clock for the full 20-prompt suite. Used directly (not via `run_suite.sh`) — see below. |
 | `run_prompt.py` | Standalone: send one prompt, run the code, save `.py` and `.out` |
 | `validate_run.py` | Standalone: re-validate a previous `run_prompt.py` output directory |
 | `server_info.py` | Print server version/model/chunk-count from a `version_info` call |
 | `prompt_test_suite/` | Measles prompts and validators |
 | `prompt_test_suite_core/` | laser-core prompts and validators |
+
+---
+
+## Parallel runner (`parallel_test_runner.py`)
+
+For faster iteration on the full suite, run all 20 prompts concurrently against
+the same MCP session. Retries within a prompt remain sequential (each retry
+depends on the previous error).
+
+```bash
+# Measles suite against local alpha server
+python3.11 parallel_test_runner.py \
+    --server http://localhost:9766/mcp \
+    --suite-dir prompt_test_suite \
+    --label my-label
+
+# Core suite
+python3.11 parallel_test_runner.py \
+    --server http://localhost:9765/mcp \
+    --suite-dir prompt_test_suite_core \
+    --label my-label \
+    [--force]   # bypass the version check (e.g. server has 1.0.1 docs, local 1.0.2 install)
+```
+
+Output lands in `<suite-dir>/output/parallel_<ts>/`. Same per-attempt subdir
+layout as `iterative_test_runner.py` — `parallel_<ts>/p07_iter1_<ts>/` is the
+generated script's cwd, with any CSV/PNG/etc. it writes landing there.
+
+Use `iterative_test_runner.py` (or `run_suite.sh`) when you want serialized,
+deterministic ordering or the two-phase smoke gate; use `parallel_test_runner.py`
+when you want the fastest possible end-to-end signal.
 
 ---
 
@@ -205,6 +237,67 @@ make ingest-measles COMBINED_MD=/path/to/dist/combined_mkdocs.md
 make build-measles
 make run-measles
 ```
+
+---
+
+## Writing or modifying a validator
+
+A validator is a small Python script in `<suite-dir>/validation/p<NN>_check.py`
+that's invoked with one argument — the path to the run's `.out` file — and
+must exit 0 (`ok()`) or 1 (`fail()`). Two patterns are easy to get wrong:
+
+**1. Reading files the generated script wrote.** Both runners place each
+attempt in its own subdirectory and `cd` there before launching the script, so
+a `model.run()` that writes `epidemic_results.csv` ends up at
+`<out_dir>/<stem>/epidemic_results.csv`, not next to the `.out` file. Use the
+helper:
+
+```python
+from _helpers import attempt_cwd_for, load_stdout, ok, fail
+
+csv_path = attempt_cwd_for(sys.argv[1]) / "epidemic_results.csv"
+if not csv_path.exists():
+    fail(f"epidemic_results.csv not found at {csv_path}")
+```
+
+The same applies to PNGs (see `png_exists()` in the measles `_helpers.py`,
+which takes a list of candidate cwds).
+
+**2. Reading `results.json` written by laser-measles `ResultsWriter`.** Prefer
+the JSON path over stdout regex parsing — the JSON schema is fixed and the
+LLM's print format varies. Use `load_results_json(sys.argv[1])` which returns
+the parsed dict or `None`. The summary fields you'll most often read are:
+
+| Field | Shape | Notes |
+|-------|-------|-------|
+| `summary.peak_infectious_global` | scalar | Across all patches |
+| `summary.peak_tick` | scalar (0-indexed) | NOT `peak_day` — that was the old name |
+| `summary.attack_rate_global` | scalar in [0,1] | |
+| `summary.final_state_global` | dict `{S,E,I,R}` | Global compartment counts |
+| `summary.attack_rate_per_group` | list[float] | NOT `attack_rate_per_patch` — pre-0.13.2 name |
+| `summary.peak_infectious_per_group` | list[int] | |
+| `summary.final_state_per_group` | dict `{S,E,I,R}` of list[int] | |
+
+The `_per_group` shape depends on `StateTracker`'s `aggregation_level`: at
+`aggregation_level=0` you get one entry per leaf patch; at higher levels the
+groups are rolled up (e.g. for hierarchical `cluster_X:node_Y` IDs).
+
+When the value is a list that downstream math expects (`len(rates)`, `min`,
+`max`, `0 <= r <= 1`), coerce it through `coerce_rate_list()` first so a
+malformed JSON value (scalar, dict, list of strings) produces a clean
+`INVALID:` line instead of an uncaught `TypeError`:
+
+```python
+rates_raw = data.get("summary", {}).get("attack_rate_per_group")
+if rates_raw is None:
+    fail("summary.attack_rate_per_group is null — configure StateTracker "
+         "with aggregation_level=0 for per-group/per-community output")
+rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_group")
+```
+
+When laser-measles renames a schema field again, the validators that read it
+will silently return INVALID until updated — search for the old key across
+`*/validation/*.py` and rename in lock-step with the docs version bump.
 
 ---
 
