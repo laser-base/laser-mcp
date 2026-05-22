@@ -1,6 +1,6 @@
 """p05: 2 patches, gravity travel — fraction infected per community.
 
-Primary: ``summary.attack_rate_per_patch`` from results.json (2 values).
+Primary: ``summary.attack_rate_per_group`` from results.json (2 values).
 Fallback: stdout regex.
 """
 import re
@@ -25,11 +25,11 @@ def _check(vals: list[float]) -> None:
 # ── Primary: results.json ────────────────────────────────────────────────────
 data = load_results_json(sys.argv[1])
 if data is not None:
-    rates_raw = data.get("summary", {}).get("attack_rate_per_patch")
+    rates_raw = data.get("summary", {}).get("attack_rate_per_group")
     if rates_raw is None:
-        fail("results.json present but summary.attack_rate_per_patch is null; "
+        fail("results.json present but summary.attack_rate_per_group is null; "
              "use StateTracker with aggregation_level=0 for per-community output")
-    rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_patch")
+    rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_group")
     if len(rates) < EXPECTED_N:
         fail(f"expected {EXPECTED_N} per-community attack rates, found {len(rates)}: {rates}")
     _check(rates[:EXPECTED_N])
