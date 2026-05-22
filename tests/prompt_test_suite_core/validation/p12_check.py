@@ -1,16 +1,14 @@
 """p12: multi-node infections tracked over time — CSV with tick/node/infected columns."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, ok, fail
-from pathlib import Path
+from _helpers import attempt_cwd_for, load_stdout, ok, fail
 import re
 
-out_path = Path(sys.argv[1])
 stdout = load_stdout(sys.argv[1])
 
 if not re.search(r"node_infections\.csv", stdout, re.IGNORECASE):
     fail("'node_infections.csv' not mentioned in output")
 
-csv_path = out_path.parent / "node_infections.csv"
+csv_path = attempt_cwd_for(sys.argv[1]) / "node_infections.csv"
 if not csv_path.exists():
     fail(f"node_infections.csv not found at {csv_path}")
 

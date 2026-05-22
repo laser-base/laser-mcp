@@ -1,10 +1,8 @@
 """p20: multi-node epidemic — CSV saved, total S/I/R printed."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, find_first_number, ok, fail
-from pathlib import Path
+from _helpers import attempt_cwd_for, load_stdout, find_first_number, ok, fail
 import re
 
-out_path = Path(sys.argv[1])
 stdout = load_stdout(sys.argv[1])
 
 # Check CSV was saved
@@ -12,8 +10,8 @@ csv_mentioned = bool(re.search(r"epidemic_results\.csv", stdout, re.IGNORECASE))
 if not csv_mentioned:
     fail("'epidemic_results.csv' not mentioned in output")
 
-# Check it actually exists (relative to the script's working dir captured in .out)
-csv_path = out_path.parent / "epidemic_results.csv"
+# Check it actually exists in the script's per-attempt cwd
+csv_path = attempt_cwd_for(sys.argv[1]) / "epidemic_results.csv"
 if not csv_path.exists():
     fail(f"epidemic_results.csv not found at {csv_path}")
 
