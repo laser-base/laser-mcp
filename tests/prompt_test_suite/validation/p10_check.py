@@ -30,10 +30,10 @@ def _check_rates(rates: list[float], stdout: str) -> None:
 # ── Primary: results.json ────────────────────────────────────────────────────
 data = load_results_json(sys.argv[1])
 if data is not None:
-    rates = data.get("summary", {}).get("attack_rate_per_patch")
+    rates = data.get("summary", {}).get("attack_rate_per_group")
     if rates is None:
-        fail("results.json present but summary.attack_rate_per_patch is null; "
-             "use StateTracker with aggregation_level=0 for per-patch output")
+        fail("results.json present but summary.attack_rate_per_group is null; "
+             "use StateTracker with aggregation_level=0 for per-group/per-community output")
     _check_rates(list(rates), load_stdout(sys.argv[1]))
 
 # ── Fallback: regex on stdout (legacy path) ──────────────────────────────────

@@ -1,6 +1,6 @@
 """p12: 10 communities biweekly, 10 years — fadeout count.
 
-Primary: derive fadeout count from ``summary.final_state_per_patch["I"]`` —
+Primary: derive fadeout count from ``summary.final_state_per_group["I"]`` —
 a community has faded out iff its final I compartment is 0.
 Fallback: stdout regex for "N of 10" / "N / 10" / "N communities".
 """
@@ -21,12 +21,12 @@ def _check(count: int) -> None:
 # ── Primary: results.json ────────────────────────────────────────────────────
 data = load_results_json(sys.argv[1])
 if data is not None:
-    final_per_patch = data.get("summary", {}).get("final_state_per_patch")
-    if final_per_patch is None or "I" not in final_per_patch:
-        fail("results.json present but summary.final_state_per_patch['I'] is missing; "
+    final_per_group = data.get("summary", {}).get("final_state_per_group")
+    if final_per_group is None or "I" not in final_per_group:
+        fail("results.json present but summary.final_state_per_group['I'] is missing; "
              "use StateTracker with aggregation_level=0 for per-community final state")
-    i_per_patch = final_per_patch["I"]
-    fadeouts = sum(1 for i in i_per_patch if i == 0)
+    i_per_group = final_per_group["I"]
+    fadeouts = sum(1 for i in i_per_group if i == 0)
     _check(fadeouts)
 
 # ── Fallback: regex on stdout ────────────────────────────────────────────────

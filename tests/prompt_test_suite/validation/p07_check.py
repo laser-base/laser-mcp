@@ -2,7 +2,7 @@
 
 Primary path: results.json (schema from `BaseLaserModel.write_results()`).
   - peak                  ← summary.peak_infectious_global
-  - per-community vals    ← summary.attack_rate_per_patch
+  - per-community vals    ← summary.attack_rate_per_group
 
 Fallback: regex parse of stdout for legacy prompts that don't call
 `model.write_results()`.
@@ -36,9 +36,9 @@ if data is not None:
     peak = summary.get("peak_infectious_global")
     if peak is None:
         fail("results.json present but summary.peak_infectious_global is null")
-    rates = summary.get("attack_rate_per_patch")
+    rates = summary.get("attack_rate_per_group")
     if rates is None:
-        fail("results.json present but summary.attack_rate_per_patch is null; "
+        fail("results.json present but summary.attack_rate_per_group is null; "
              "use StateTracker with aggregation_level=0 for per-community output")
     _check(float(peak), [float(r) for r in rates])
 
