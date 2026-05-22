@@ -25,7 +25,7 @@ if data is not None:
     rates_raw = data.get("summary", {}).get("attack_rate_per_group")
     if rates_raw is None:
         fail("results.json present but summary.attack_rate_per_group is null; "
-             "use StateTracker with aggregation_level=0 for per-patch output")
+             "use StateTracker with aggregation_level=0 for per-group/per-community output")
     rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_group")
     _check_fractions(rates)
 
