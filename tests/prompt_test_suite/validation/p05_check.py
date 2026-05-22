@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from _helpers import fail, load_results_json, load_stdout, ok, strip_progress_bars
+from _helpers import coerce_rate_list, fail, load_results_json, load_stdout, ok, strip_progress_bars
 
 EXPECTED_N = 2
 
@@ -25,13 +25,14 @@ def _check(vals: list[float]) -> None:
 # ── Primary: results.json ────────────────────────────────────────────────────
 data = load_results_json(sys.argv[1])
 if data is not None:
-    rates = data.get("summary", {}).get("attack_rate_per_patch")
-    if rates is None:
+    rates_raw = data.get("summary", {}).get("attack_rate_per_patch")
+    if rates_raw is None:
         fail("results.json present but summary.attack_rate_per_patch is null; "
              "use StateTracker with aggregation_level=0 for per-community output")
+    rates = coerce_rate_list(rates_raw, "summary.attack_rate_per_patch")
     if len(rates) < EXPECTED_N:
         fail(f"expected {EXPECTED_N} per-community attack rates, found {len(rates)}: {rates}")
-    _check([float(r) for r in rates[:EXPECTED_N]])
+    _check(rates[:EXPECTED_N])
 
 # ── Fallback: regex on stdout ────────────────────────────────────────────────
 stdout = strip_progress_bars(load_stdout(sys.argv[1]))
