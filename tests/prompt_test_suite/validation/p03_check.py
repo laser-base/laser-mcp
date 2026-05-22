@@ -15,7 +15,7 @@ def _check(peak: float, day: float) -> None:
         fail(f"peak infectious = {peak}, expected > 0")
     if peak >= 100_000:
         fail(f"peak infectious = {peak} exceeds population (100,000)")
-    # peak_tick is 0-indexed in the JSON schema, validator's bound is 1..180
+    # peak_tick is 0-indexed in the JSON schema, validator's bound is 0..180
     if not (0 <= day <= 180):
         fail(f"day of peak = {int(day)}, expected 0–180")
     ok(f"peak = {int(peak)} on day {int(day)}")
