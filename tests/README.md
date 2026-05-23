@@ -246,11 +246,12 @@ A validator is a small Python script in `<suite-dir>/validation/p<NN>_check.py`
 that's invoked with one argument — the path to the run's `.out` file — and
 must exit 0 (`ok()`) or 1 (`fail()`). Two patterns are easy to get wrong:
 
-**1. Reading files the generated script wrote.** Both runners place each
-attempt in its own subdirectory and `cd` there before launching the script, so
-a `model.run()` that writes `epidemic_results.csv` ends up at
-`<out_dir>/<stem>/epidemic_results.csv`, not next to the `.out` file. Use the
-helper:
+**1. Reading files the generated script wrote.** The runners do **not**
+currently use identical working-directory layouts: the parallel runner places
+each attempt in its own subdirectory and `cd`s there before launching the
+script, while the iterative runner launches with `cwd=<out_dir>`. Do not
+assume generated files live next to the `.out` file; use the helper to resolve
+the effective attempt working directory for a given run:
 
 ```python
 from _helpers import attempt_cwd_for, load_stdout, ok, fail
