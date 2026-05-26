@@ -15,7 +15,7 @@ Defaults:
     --server   http://localhost:9766/mcp
     --python   /usr/bin/python3.11
     --max-iter 3
-    --out-dir  prompt_test_suite/output/iterative_TIMESTAMP/
+    --out-dir  prompt_test_suite_measles/output/iterative_TIMESTAMP/
     --prompts  all 20 prompts
     --label    (no label prefix in output)
 """
@@ -32,8 +32,22 @@ from pathlib import Path
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
-_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite"
+_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite_measles"
 N_PROMPTS = 20
+
+
+def _same_major(a: str, b: str) -> bool:
+    """Return True if two semver-ish strings share a major version.
+
+    Used to relax the docs/install version-mismatch check: by semver,
+    patch and minor bumps are backward-compatible, so a 1.0.1 server
+    against a 1.0.2 install should warn-and-proceed, not abort.
+    Unparseable inputs return False (treated as "different" → strict).
+    """
+    try:
+        return int(a.split(".")[0]) == int(b.split(".")[0])
+    except (ValueError, AttributeError, IndexError):
+        return False
 
 
 # ── code extraction (same as run_prompt.py) ─────────────────────────────────
@@ -326,10 +340,16 @@ async def main_async(args):
                     print(f"Server docs laser-measles: {measles_docs_ver}")
                 if docs_ver != "unknown" and local_ver != "unknown" and docs_ver != local_ver:
                     print(f"\n⚠️  VERSION MISMATCH: server docs={docs_ver}, local install={local_ver}")
-                    print("   Generated code may use the wrong API. Re-ingest with the correct docs version.")
-                    if not args.force:
-                        print("   Use --force to run anyway.")
-                        return 2
+                    if _same_major(docs_ver, local_ver):
+                        # Patch/minor mismatch — backward-compatible by semver; warn and proceed.
+                        print("   Same major version — proceeding (semver promises backward compatibility).")
+                    else:
+                        # Major version differs — API may have broken.
+                        print("   Major version differs — generated code is likely to use the wrong API.")
+                        print("   Re-ingest the docs at the matching version.")
+                        if not args.force:
+                            print("   Use --force to run anyway.")
+                            return 2
                 print()
             except Exception as e:
                 print(f"Warning: could not check version_info: {e}\n")
@@ -411,7 +431,7 @@ def main():
     parser.add_argument("--out-dir", default=None)
     parser.add_argument("--suite-dir", default=None,
                         help="Root of prompt suite (contains prompts/ and validation/). "
-                             "Defaults to tests/prompt_test_suite/")
+                             "Defaults to tests/prompt_test_suite_measles/")
     parser.add_argument("--prompts", default=None, help="Comma-separated list of prompts to run, e.g. p01,p02,p04")
     parser.add_argument("--label", default=None, help="Phase label shown in output (e.g. SMOKE, FULL)")
     parser.add_argument("--force", action="store_true", help="Run even if laser-core docs version mismatches local install")

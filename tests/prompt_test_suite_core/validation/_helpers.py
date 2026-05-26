@@ -62,6 +62,20 @@ def png_exists(stdout: str, cwd: Path | None = None) -> tuple[bool, str]:
     return False, f"png path(s) not found on disk: {paths}"
 
 
+def attempt_cwd_for(out_path: str) -> Path:
+    """Return the working directory associated with a validator `.out` path.
+
+    Prefer the per-attempt subdirectory used by the parallel runner:
+    ``<out_dir>/<stem>/``. If that directory does not exist, fall back to the
+    `.out` file's parent directory, which matches runners that execute the
+    generated script directly in ``<out_dir>/`` and write CSV / PNG outputs
+    next to the `.out` file.
+    """
+    p = Path(out_path)
+    attempt_dir = p.parent / p.stem
+    return attempt_dir if attempt_dir.exists() else p.parent
+
+
 def ok(msg: str) -> None:
     print(f"OK: {msg}")
     sys.exit(0)

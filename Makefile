@@ -4,7 +4,7 @@
         run-core run-measles run-all \
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
-        test-suite test-suite-ci \
+        test-suite test-suite-ci test-measles test-core \
         clean clean-all _build-ingest-image
 
 # Path to the combined markdown produced by laser-measles `make docs-jenner`
@@ -64,11 +64,12 @@ help:
 	@echo "  make logs-measles  - Tail logs for jenner-measles-mcp"
 	@echo ""
 	@echo "Run Test Suite (parallel 20-prompt runner):"
-	@echo "  make test-suite                              - Run against local measles (default)"
-	@echo "  make test-suite SERVER=<url>                 - Override MCP endpoint"
-	@echo "  make test-suite LABEL=<name>                 - Custom run label"
-	@echo "  make test-suite PROMPTS=p16                  - Run a subset (comma-sep, e.g. p14,p18)"
-	@echo "  make test-suite-ci                           - Same, with --no-tui for CI / scripts"
+	@echo "  make test-measles                            - Measles suite vs jenner-measles-mcp (port $(PORT_MEASLES))"
+	@echo "  make test-core                               - Core suite vs jenner-mcp (port $(PORT_CORE))"
+	@echo "  make test-{measles,core} LABEL=<name>        - Tag the run"
+	@echo "  make test-{measles,core} PROMPTS=p16         - Run a subset (comma-sep, e.g. p14,p18)"
+	@echo "  make test-suite SERVER=<url>                 - Generic — override MCP endpoint, default suite-dir"
+	@echo "  make test-suite-ci                           - Generic, with --no-tui for CI / scripts"
 	@echo ""
 	@echo "Port Configuration:"
 	@echo "  make run-core PORT_CORE=8000       - Override core port"
@@ -275,6 +276,32 @@ test-suite:
 # Same as test-suite but force the plain log output (no TUI). Use in CI / scripts.
 test-suite-ci:
 	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(SERVER)" --label "$(LABEL)" --parallel "$(PARALLEL)" --no-tui $(_PROMPTS_FLAG)
+
+# ── Suite-specific wrappers ───────────────────────────────────────────────────
+# Pin the suite-dir, server, and label so you can just `make test-measles` or
+# `make test-core` without remembering ports or paths. Override LABEL on the
+# command line to tag a run (e.g. `make test-core LABEL=post-rename`).
+test-measles:
+	@echo "Running measles suite against jenner-measles-mcp (port $(PORT_MEASLES))"
+	"$(PYTHON)" tests/parallel_test_runner.py \
+		--python "$(PYTHON)" \
+		--server "http://localhost:$(PORT_MEASLES)/mcp" \
+		--suite-dir tests/prompt_test_suite_measles \
+		--label "$(LABEL)" \
+		--parallel "$(PARALLEL)" \
+		$(_PROMPTS_FLAG)
+
+# The runner warns-and-proceeds on patch/minor docs↔install mismatches, so no
+# --force needed here as long as we stay within the same major version.
+test-core:
+	@echo "Running core suite against jenner-mcp (port $(PORT_CORE))"
+	"$(PYTHON)" tests/parallel_test_runner.py \
+		--python "$(PYTHON)" \
+		--server "http://localhost:$(PORT_CORE)/mcp" \
+		--suite-dir tests/prompt_test_suite_core \
+		--label "$(LABEL)" \
+		--parallel "$(PARALLEL)" \
+		$(_PROMPTS_FLAG)
 
 # Clean vectorstores
 clean:

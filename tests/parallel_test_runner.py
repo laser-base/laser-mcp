@@ -41,9 +41,23 @@ try:
 except ImportError:
     _HAS_RICH = False
 
-_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite"
+_DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite_measles"
 N_PROMPTS = 20
 SUBPROC_TIMEOUT_S = 180
+
+
+def _same_major(a: str, b: str) -> bool:
+    """Return True if two semver-ish strings share a major version.
+
+    Used to relax the docs/install version-mismatch check: by semver,
+    patch and minor bumps are backward-compatible, so a 1.0.1 server
+    against a 1.0.2 install should warn-and-proceed, not abort.
+    Unparseable inputs return False (treated as "different" → strict).
+    """
+    try:
+        return int(a.split(".")[0]) == int(b.split(".")[0])
+    except (ValueError, AttributeError, IndexError):
+        return False
 
 
 # ── display abstraction ──────────────────────────────────────────────────────
@@ -561,14 +575,25 @@ async def main_async(args):
                     if (docs_ver != "unknown" and local_ver != "unknown"
                             and docs_ver != local_ver):
                         msg = (f"VERSION MISMATCH: server docs={docs_ver}, "
-                               f"local install={local_ver}. Generated code may "
-                               f"use the wrong API; re-ingest the docs that "
-                               f"match {local_ver}, or pass --force to run anyway.")
-                        if args.force:
-                            print(f"WARNING: {msg}\n")
+                               f"local install={local_ver}.")
+                        if _same_major(docs_ver, local_ver):
+                            # Patch/minor mismatch — backward-compatible by
+                            # semver; warn but proceed.
+                            print(f"WARNING: {msg} Same major version — "
+                                  f"proceeding (semver promises backward "
+                                  f"compatibility within a major release).\n")
                         else:
-                            print(f"ERROR: {msg}")
-                            return 2
+                            # Different major version — API may have broken
+                            # between the docs and the install.
+                            major_msg = (f"{msg} Major version differs — generated "
+                                         f"code is likely to use the wrong API. "
+                                         f"Re-ingest the docs that match "
+                                         f"{local_ver}, or pass --force to run anyway.")
+                            if args.force:
+                                print(f"WARNING: {major_msg}\n")
+                            else:
+                                print(f"ERROR: {major_msg}")
+                                return 2
                 except Exception as e:
                     if isinstance(display, LogDisplay):
                         print(f"Warning: version_info failed: {e}\n")

@@ -4,7 +4,7 @@ validate_run.py — post-run output validator for the 20-prompt test suite.
 Usage:
     python3.11 validate_run.py <run-directory> [--python /path/to/python]
 
-    e.g.  python3.11 validate_run.py prompt_test_suite/output/run_2026-03-24_12-53-50/
+    e.g.  python3.11 validate_run.py prompt_test_suite_measles/output/run_2026-03-24_12-53-50/
           python3.11 validate_run.py <run-dir> --python /usr/bin/python3.11
 
 For each p## that PASSED (exit code 0), finds the .out file referenced in the
@@ -24,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VALIDATION_DIR = Path(__file__).parent / "prompt_test_suite" / "validation"
+VALIDATION_DIR = Path(__file__).parent / "prompt_test_suite_measles" / "validation"
 N_PROMPTS = 20
 
 
@@ -46,7 +46,7 @@ def last_error(log_text: str) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description="Validate prompt test suite run outputs")
-    parser.add_argument("run_dir", help="Run output directory (e.g. prompt_test_suite/output/run_*/)")
+    parser.add_argument("run_dir", help="Run output directory (e.g. prompt_test_suite_measles/output/run_*/)")
     parser.add_argument("--python", default=sys.executable,
                         help="Python interpreter used to run validator scripts (default: same as this script)")
     args = parser.parse_args()

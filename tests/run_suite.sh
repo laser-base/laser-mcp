@@ -13,7 +13,7 @@
 #                  [--max-iter N] [--smoke-threshold N] [--force]
 #
 # Suite defaults:
-#   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite/
+#   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite_measles/
 #   core:    --server http://localhost:9765/mcp  suite-dir prompt_test_suite_core/
 #
 # --phase smoke            runs only the smoke prompts; exits 0 if ≥ threshold, 1 otherwise
@@ -57,7 +57,7 @@ esac
 case "$SUITE" in
   measles)
     SERVER="${SERVER:-http://localhost:9766/mcp}"
-    SUITE_DIR="prompt_test_suite"
+    SUITE_DIR="prompt_test_suite_measles"
     SMOKE_PROMPTS="p01,p02,p04,p07,p08,p13"
     FULL_PROMPTS="p03,p05,p06,p09,p10,p11,p12,p14,p15,p16,p17,p18,p19,p20"
     PASS_THRESHOLD=18
