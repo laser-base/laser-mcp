@@ -65,7 +65,7 @@ help:
 	@echo ""
 	@echo "Run Test Suite (parallel 20-prompt runner):"
 	@echo "  make test-measles                            - Measles suite vs jenner-measles-mcp (port $(PORT_MEASLES))"
-	@echo "  make test-core                               - Core suite vs jenner-mcp (port $(PORT_CORE), --force)"
+	@echo "  make test-core                               - Core suite vs jenner-mcp (port $(PORT_CORE))"
 	@echo "  make test-{measles,core} LABEL=<name>        - Tag the run"
 	@echo "  make test-{measles,core} PROMPTS=p16         - Run a subset (comma-sep, e.g. p14,p18)"
 	@echo "  make test-suite SERVER=<url>                 - Generic — override MCP endpoint, default suite-dir"
@@ -291,9 +291,8 @@ test-measles:
 		--parallel "$(PARALLEL)" \
 		$(_PROMPTS_FLAG)
 
-# --force is needed when the alpha jenner-mcp has older laser-core docs
-# ingested than what's installed locally; the runner aborts on mismatch
-# otherwise. Drop --force once the alpha is re-ingested at the local version.
+# The runner warns-and-proceeds on patch/minor docs↔install mismatches, so no
+# --force needed here as long as we stay within the same major version.
 test-core:
 	@echo "Running core suite against jenner-mcp (port $(PORT_CORE))"
 	"$(PYTHON)" tests/parallel_test_runner.py \
@@ -302,7 +301,6 @@ test-core:
 		--suite-dir tests/prompt_test_suite_core \
 		--label "$(LABEL)" \
 		--parallel "$(PARALLEL)" \
-		--force \
 		$(_PROMPTS_FLAG)
 
 # Clean vectorstores

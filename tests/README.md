@@ -27,16 +27,20 @@ bash run_suite.sh --suite core --server http://localhost:9765/mcp
 
 ### Before running: check server versions
 
-The runner automatically checks that the server's documented laser-core version
-matches the locally installed version. If they diverge it aborts with a warning:
+The runner checks the server's documented `laser-core` version against the
+locally installed one. Behaviour depends on how far they diverge:
+
+- **Exact match** — proceed silently.
+- **Patch or minor mismatch** (e.g. 1.0.1 server vs 1.0.2 install) — warn and
+  proceed. Semver promises backward compatibility within a major release, so
+  the generated code is very likely to still run.
+- **Major mismatch** (e.g. 1.x.x vs 2.x.x) — abort. Pass `--force` to run
+  anyway (e.g. to confirm what specifically broke).
 
 ```
-⚠️  VERSION MISMATCH: server docs=1.0.0, local install=1.0.1
-   Generated code may use the wrong API. Re-ingest with the correct docs version.
-   Use --force to run anyway.
+⚠️  VERSION MISMATCH: server docs=1.0.1, local install=1.0.2
+   Same major version — proceeding (semver promises backward compatibility).
 ```
-
-To bypass (e.g. investigating a known mismatch): `--force`.
 
 You can also check manually:
 
