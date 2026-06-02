@@ -69,6 +69,7 @@ help:
 	@echo "  make test-core                               - Core suite vs jenner-mcp (port $(PORT_CORE))"
 	@echo "  make test-{measles,core} LABEL=<name>        - Tag the run"
 	@echo "  make test-{measles,core} PROMPTS=p16         - Run a subset (comma-sep, e.g. p14,p18)"
+	@echo "  make test-{measles,core} SERVER=<url>        - Point at a deployed tier (beta/prod/etc.)"
 	@echo "  make test-suite SERVER=<url>                 - Generic — override MCP endpoint, default suite-dir"
 	@echo "  make test-suite-ci                           - Generic, with --no-tui for CI / scripts"
 	@echo ""
@@ -260,7 +261,11 @@ logs-measles:
 #   make test-suite                                     # local measles at default port
 #   make test-suite SERVER=http://4.155.180.84/mcp      # remote beta
 #   make test-suite LABEL=PRE-PROD-CHECK                # custom run label
-SERVER ?= http://localhost:$(PORT_MEASLES)/mcp
+#
+# SERVER deliberately has no global default — each target supplies its own via
+# $(or $(SERVER),...) so an unset SERVER routes test-core to the core port,
+# test-measles to the measles port, and test-suite to the measles port (the
+# historic behavior). A global SERVER ?= ... would override all three.
 LABEL  ?= LOCAL-RUN
 PARALLEL ?= 10
 # Optional: comma-separated subset, e.g. PROMPTS=p16 or PROMPTS=p14,p18
@@ -272,26 +277,35 @@ _PROMPTS_FLAG := $(if $(PROMPTS),--prompts "$(PROMPTS)",)
 
 test-suite:
 	@echo "Running parallel prompt suite"
-	@echo "  server:   $(SERVER)"
+	@echo "  server:   $(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)"
 	@echo "  label:    $(LABEL)"
 	@echo "  parallel: $(PARALLEL)"
 	@echo "  prompts:  $(if $(PROMPTS),$(PROMPTS),(all))"
 	@echo "  python:   $(PYTHON)"
-	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(SERVER)" --label "$(LABEL)" --parallel "$(PARALLEL)" $(_PROMPTS_FLAG)
+	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)" --label "$(LABEL)" --parallel "$(PARALLEL)" $(_PROMPTS_FLAG)
 
 # Same as test-suite but force the plain log output (no TUI). Use in CI / scripts.
 test-suite-ci:
-	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(SERVER)" --label "$(LABEL)" --parallel "$(PARALLEL)" --no-tui $(_PROMPTS_FLAG)
+	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)" --label "$(LABEL)" --parallel "$(PARALLEL)" --no-tui $(_PROMPTS_FLAG)
 
 # ── Suite-specific wrappers ───────────────────────────────────────────────────
 # Pin the suite-dir, server, and label so you can just `make test-measles` or
-# `make test-core` without remembering ports or paths. Override LABEL on the
-# command line to tag a run (e.g. `make test-core LABEL=post-rename`).
+# `make test-core` without remembering ports or paths. Defaults target the
+# local Docker servers; override SERVER on the command line to point at any
+# deployed tier:
+#
+#   make test-core    SERVER=http://48.192.48.32/mcp   LABEL=core-beta
+#   make test-core    SERVER=http://172.193.178.78/mcp LABEL=core-prod
+#   make test-measles SERVER=http://4.155.180.84/mcp   LABEL=measles-beta
+#   make test-measles SERVER=https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp LABEL=measles-prod
+#
+# See README.md "Connecting to the deployed services" for the current IPs.
+# Also override LABEL to tag a run (e.g. `make test-core LABEL=post-rename`).
 test-measles:
-	@echo "Running measles suite against jenner-measles-mcp (port $(PORT_MEASLES))"
+	@echo "Running measles suite against $(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)"
 	"$(PYTHON)" tests/parallel_test_runner.py \
 		--python "$(PYTHON)" \
-		--server "http://localhost:$(PORT_MEASLES)/mcp" \
+		--server "$(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)" \
 		--suite-dir tests/prompt_test_suite_measles \
 		--label "$(LABEL)" \
 		--parallel "$(PARALLEL)" \
@@ -300,10 +314,10 @@ test-measles:
 # The runner warns-and-proceeds on patch/minor docs↔install mismatches, so no
 # --force needed here as long as we stay within the same major version.
 test-core:
-	@echo "Running core suite against jenner-mcp (port $(PORT_CORE))"
+	@echo "Running core suite against $(or $(SERVER),http://localhost:$(PORT_CORE)/mcp)"
 	"$(PYTHON)" tests/parallel_test_runner.py \
 		--python "$(PYTHON)" \
-		--server "http://localhost:$(PORT_CORE)/mcp" \
+		--server "$(or $(SERVER),http://localhost:$(PORT_CORE)/mcp)" \
 		--suite-dir tests/prompt_test_suite_core \
 		--label "$(LABEL)" \
 		--parallel "$(PARALLEL)" \
