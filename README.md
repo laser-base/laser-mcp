@@ -105,24 +105,28 @@ The setup above runs the MCP servers locally in Docker (the **alpha** tier — w
 
 ### Register with Claude Code
 
-You can register any tier by hand:
+**Naming convention:** the bare names `jenner-mcp` and `jenner-measles-mcp` are used by `register-local` (the alpha tier — the canonical name every tool/prompt suite references). Beta and prod use explicit `-beta` and `-prod` suffixes so all three tiers can coexist without colliding in your MCP client config. If you'd rather have prod be your default `jenner-mcp`, register it by hand with the bare name (last example below) instead of running `make register-prod`.
 
 ```bash
-# Prod (recommended for general use)
-claude mcp add jenner-mcp --transport http "http://172.193.178.78/mcp"
-claude mcp add jenner-measles-mcp --transport http "https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp"
+# Prod (recommended for general use, registered with -prod suffix)
+claude mcp add jenner-mcp-prod --transport http "http://172.193.178.78/mcp"
+claude mcp add jenner-measles-mcp-prod --transport http "https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp"
 
 # Beta (for testing changes before they ship to prod)
 claude mcp add jenner-mcp-beta --transport http "http://48.192.48.32/mcp"
 claude mcp add jenner-measles-mcp-beta --transport http "http://4.155.180.84/mcp"
+
+# Prod under the bare name (if you don't want a local server and want prod to be the default)
+claude mcp add jenner-mcp --transport http "http://172.193.178.78/mcp"
+claude mcp add jenner-measles-mcp --transport http "https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp"
 ```
 
 Or use the convenience make targets — they run the `claude mcp add` commands for you with the current URLs baked in:
 
 ```bash
-make register-prod      # register both prod servers
-make register-beta      # register both beta servers (suffixed -beta)
-make register-local     # register the local Docker servers (alpha tier)
+make register-local     # register local Docker servers as jenner-mcp / jenner-measles-mcp (no suffix)
+make register-beta      # register AKS beta servers as jenner-mcp-beta / jenner-measles-mcp-beta
+make register-prod      # register AKS prod servers as jenner-mcp-prod / jenner-measles-mcp-prod
 ```
 
 > **TLS coverage:** Only the measles **prod** ingress (`jenner-laser-ingress.westus2.cloudapp.azure.com`) has a public TLS certificate. All other endpoints are plain HTTP — fine on a trusted network, not appropriate for public use.

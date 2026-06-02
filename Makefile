@@ -324,8 +324,8 @@ register-beta:
 
 register-prod:
 	@echo "Registering prod-tier MCP servers (AKS) with Claude Code..."
-	claude mcp add jenner-mcp --transport http "http://172.193.178.78/mcp"
-	claude mcp add jenner-measles-mcp --transport http "https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp"
+	claude mcp add jenner-mcp-prod --transport http "http://172.193.178.78/mcp"
+	claude mcp add jenner-measles-mcp-prod --transport http "https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp"
 
 # Clean vectorstores
 clean:
