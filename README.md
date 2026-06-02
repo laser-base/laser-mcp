@@ -127,7 +127,7 @@ make register-local     # register the local Docker servers (alpha tier)
 
 > **TLS coverage:** Only the measles **prod** ingress (`jenner-laser-ingress.westus2.cloudapp.azure.com`) has a public TLS certificate. All other endpoints are plain HTTP — fine on a trusted network, not appropriate for public use.
 >
-> **Health check:** `curl -sS -o /dev/null -w "%{http_code}\n" http://<service-ip>/mcp` — a healthy MCP endpoint returns HTTP `406` (Not Acceptable, because curl doesn't send the MCP client's content negotiation headers). `200` would be wrong; connection-refused or `404` means the service is down or the URL is wrong.
+> **Health check:** `curl -sS -o /dev/null -w "%{http_code}\n" "<mcp-url>"` — a healthy MCP endpoint returns HTTP `406` (Not Acceptable, because curl doesn't send the MCP client's content negotiation headers). `200` would be wrong; connection-refused or `404` means the service is down or the URL is wrong.
 >
 > **IPs / hostnames** are pinned in this README for discoverability. They're verified against `kubectl get svc -n laser-ai` on the laser-ai AKS cluster. If a row goes stale, the AKS topology is the source of truth — re-run the kubectl query and update this table.
 
