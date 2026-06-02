@@ -92,6 +92,45 @@ After registration, restart Claude Code. The following tools will be available:
 > **Note:** If ports 9765/9766 are unavailable, override with `PORT_CORE` and `PORT_MEASLES`
 > (e.g. `make run-core PORT_CORE=8080`) and update the URLs above accordingly.
 
+## Connecting to the deployed services
+
+The setup above runs the MCP servers locally in Docker (the **alpha** tier — where you iterate). The same servers are also deployed in AKS at **beta** (staging) and **prod** (stable) tiers, which you can point any MCP client at directly without running anything on your own machine.
+
+| Tier | Core URL (`jenner-mcp`) | Measles URL (`jenner-measles-mcp`) | When to use |
+|---|---|---|---|
+| **prod** | `http://172.193.178.78/mcp` | `https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp` (TLS) | Stable. Measles has a public HTTPS ingress with a Let's Encrypt cert — use that one. |
+| **beta** | `http://48.192.48.32/mcp` | `http://4.155.180.84/mcp` | Staging. New images land here first; use to validate changes before they go to prod. |
+| **legacy** | `http://20.72.235.86/mcp` | `http://48.192.9.70/mcp` | Older deployments kept around for backward compat. New clients should not use these. |
+| **alpha** | `http://localhost:9765/mcp` | `http://localhost:9766/mcp` | Whatever you're iterating on locally via the setup above. |
+
+### Register with Claude Code
+
+You can register any tier by hand:
+
+```bash
+# Prod (recommended for general use)
+claude mcp add jenner-mcp --transport http "http://172.193.178.78/mcp"
+claude mcp add jenner-measles-mcp --transport http "https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp"
+
+# Beta (for testing changes before they ship to prod)
+claude mcp add jenner-mcp-beta --transport http "http://48.192.48.32/mcp"
+claude mcp add jenner-measles-mcp-beta --transport http "http://4.155.180.84/mcp"
+```
+
+Or use the convenience make targets — they run the `claude mcp add` commands for you with the current URLs baked in:
+
+```bash
+make register-prod      # register both prod servers
+make register-beta      # register both beta servers (suffixed -beta)
+make register-local     # register the local Docker servers (alpha tier)
+```
+
+> **TLS coverage:** Only the measles **prod** ingress (`jenner-laser-ingress.westus2.cloudapp.azure.com`) has a public TLS certificate. All other endpoints are plain HTTP — fine on a trusted network, not appropriate for public use.
+>
+> **Health check:** `curl -sS -o /dev/null -w "%{http_code}\n" http://<service-ip>/mcp` — a healthy MCP endpoint returns HTTP `406` (Not Acceptable, because curl doesn't send the MCP client's content negotiation headers). `200` would be wrong; connection-refused or `404` means the service is down or the URL is wrong.
+>
+> **IPs / hostnames** are pinned in this README for discoverability. They're verified against `kubectl get svc -n laser-ai` on the laser-ai AKS cluster. If a row goes stale, the AKS topology is the source of truth — re-run the kubectl query and update this table.
+
 ## Common Commands
 
 ```bash

@@ -5,6 +5,7 @@
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
         test-suite test-suite-ci test-measles test-core \
+        register-local register-beta register-prod \
         clean clean-all _build-ingest-image
 
 # Path to the combined markdown produced by laser-measles `make docs-jenner`
@@ -70,6 +71,11 @@ help:
 	@echo "  make test-{measles,core} PROMPTS=p16         - Run a subset (comma-sep, e.g. p14,p18)"
 	@echo "  make test-suite SERVER=<url>                 - Generic — override MCP endpoint, default suite-dir"
 	@echo "  make test-suite-ci                           - Generic, with --no-tui for CI / scripts"
+	@echo ""
+	@echo "Register MCP Servers with Claude Code:"
+	@echo "  make register-local                          - Register local (alpha) Docker servers"
+	@echo "  make register-beta                           - Register AKS beta servers (suffixed -beta)"
+	@echo "  make register-prod                           - Register AKS prod servers (TLS for measles)"
 	@echo ""
 	@echo "Port Configuration:"
 	@echo "  make run-core PORT_CORE=8000       - Override core port"
@@ -302,6 +308,24 @@ test-core:
 		--label "$(LABEL)" \
 		--parallel "$(PARALLEL)" \
 		$(_PROMPTS_FLAG)
+
+# ── Register MCP servers with Claude Code ─────────────────────────────────────
+# Pinned URLs match the table in README.md "Connecting to the deployed services".
+# Re-run kubectl get svc -n laser-ai if you suspect an IP has rotated.
+register-local:
+	@echo "Registering local (alpha-tier) MCP servers with Claude Code..."
+	claude mcp add jenner-mcp --transport http "http://localhost:$(PORT_CORE)/mcp"
+	claude mcp add jenner-measles-mcp --transport http "http://localhost:$(PORT_MEASLES)/mcp"
+
+register-beta:
+	@echo "Registering beta-tier MCP servers (AKS) with Claude Code..."
+	claude mcp add jenner-mcp-beta --transport http "http://48.192.48.32/mcp"
+	claude mcp add jenner-measles-mcp-beta --transport http "http://4.155.180.84/mcp"
+
+register-prod:
+	@echo "Registering prod-tier MCP servers (AKS) with Claude Code..."
+	claude mcp add jenner-mcp --transport http "http://172.193.178.78/mcp"
+	claude mcp add jenner-measles-mcp --transport http "https://jenner-laser-ingress.westus2.cloudapp.azure.com/mcp"
 
 # Clean vectorstores
 clean:
