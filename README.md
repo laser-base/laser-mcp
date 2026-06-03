@@ -103,6 +103,24 @@ The setup above runs the MCP servers locally in Docker (the **alpha** tier — w
 | **legacy** | `http://20.72.235.86/mcp` | `http://48.192.9.70/mcp` | Older deployments kept around for backward compat. New clients should not use these. |
 | **alpha** | `http://localhost:9765/mcp` | `http://localhost:9766/mcp` | Whatever you're iterating on locally via the setup above. |
 
+### Verify connectivity first
+
+Before registering an endpoint, confirm it's reachable from your machine. **Use `curl`, not `ping`** — these endpoints may not respond to ICMP even when HTTP works fine, so a failed `ping` is not a reliable signal that the service is down.
+
+**Linux / macOS / WSL / Git Bash:**
+
+```bash
+curl -sS -o /dev/null -w "%{http_code}\n" http://172.193.178.78/mcp
+```
+
+**Windows (PowerShell):**
+
+```powershell
+(Invoke-WebRequest -Uri http://172.193.178.78/mcp -UseBasicParsing -SkipHttpErrorCheck).StatusCode
+```
+
+A healthy MCP endpoint returns **`406`** (Not Acceptable — `curl`/`Invoke-WebRequest` don't send the content-negotiation headers a real MCP client sends; the server is up, it just rejects this request shape). `200` would be wrong. Connection refused, timeout, or `404` means the service is down, the URL is wrong, or your machine can't reach it.
+
 ### Register with Claude Code
 
 **Naming convention:** the bare names `jenner-mcp` and `jenner-measles-mcp` are used by `register-local` (the alpha tier — the canonical name every tool/prompt suite references). Beta and prod use explicit `-beta` and `-prod` suffixes so all three tiers can coexist without colliding in your MCP client config. If you'd rather have prod be your default `jenner-mcp`, register it by hand with the bare name (last example below) instead of running `make register-prod`.
@@ -131,7 +149,7 @@ make register-prod      # register AKS prod servers as jenner-mcp-prod / jenner-
 
 > **TLS coverage:** Only the measles **prod** ingress (`jenner-laser-ingress.westus2.cloudapp.azure.com`) has a public TLS certificate. All other endpoints are plain HTTP — fine on a trusted network, not appropriate for public use.
 >
-> **Health check:** `curl -sS -o /dev/null -w "%{http_code}\n" "<mcp-url>"` — a healthy MCP endpoint returns HTTP `406` (Not Acceptable, because curl doesn't send the MCP client's content negotiation headers). `200` would be wrong; connection-refused or `404` means the service is down or the URL is wrong.
+> **Claude Desktop users:** the `claude mcp add` commands above are for Claude Code CLI. Desktop also supports these MCP servers, but only via hand-edited `claude_desktop_config.json` plus an `mcp-remote` proxy. The CLI path is simpler — we recommend it for most users.
 >
 > **IPs / hostnames** are pinned in this README for discoverability. They're verified against `kubectl get svc -n laser-ai` on the laser-ai AKS cluster. If a row goes stale, the AKS topology is the source of truth — re-run the kubectl query and update this table.
 
