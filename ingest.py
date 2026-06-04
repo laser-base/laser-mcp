@@ -85,10 +85,18 @@ def ingest(source_path="laser.pdf", persist_dir="vectorstore"):
         "embedding_model": embedding_model,
     }
     import re as _re
-    docs_version = os.environ.get("LASER_MEASLES_DOCS_VERSION" if is_markdown else "LASER_CORE_DOCS_VERSION")
+    # Explicit override via env, regardless of source format. Accept a package-
+    # agnostic var plus the per-package names used historically.
+    docs_version = (
+        os.environ.get("LASER_DOCS_VERSION")
+        or os.environ.get("LASER_MEASLES_DOCS_VERSION")
+        or os.environ.get("LASER_GENERIC_DOCS_VERSION")
+        or os.environ.get("LASER_CORE_DOCS_VERSION")
+    )
     if not docs_version and is_markdown:
-        # Extract from header injected by `make docs-jenner`: "**laser-measles version: X.Y.Z**"
-        _m = _re.search(r"\*\*laser-measles version:\s*([\w.\-]+)\*\*", raw)
+        # Extract from the header injected by the docs build, e.g.
+        # "**laser-measles version: X.Y.Z**" or "**laser-generic version: X.Y.Z**"
+        _m = _re.search(r"\*\*laser-[\w-]+ version:\s*([\w.\-]+)\*\*", raw)
         if _m:
             docs_version = _m.group(1)
     if not docs_version and not is_markdown and not is_html and docs:
