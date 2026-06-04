@@ -4,12 +4,13 @@ RAG-powered MCP (Model Context Protocol) servers for the [LASER](https://github.
 
 ## Overview
 
-Two MCP servers are provided:
+Three MCP servers are provided:
 
 | Server | Container | Default Port | Purpose |
 |--------|-----------|--------------|---------|
 | `jenner-mcp` | `jenner-mcp` | 9765 | General LASER core documentation |
 | `jenner-measles-mcp` | `jenner-measles-mcp` | 9766 | Measles-specific documentation |
+| `jenner-generic-mcp` | `jenner-generic-mcp` | 9767 | laser-generic modeling documentation |
 
 Server toolsets differ by target:
 
@@ -21,12 +22,19 @@ Server toolsets differ by target:
   - **`search(query)`** — semantic search over the indexed measles documentation
   - **`generate_code(prompt)`** — generates `laser-measles` Python code using retrieved context + GPT
   - **`version_info()`** — returns server version, model, and vectorstore metadata
+
+- **`jenner-generic-mcp`**
+  - **`search(query)`** — semantic search over the indexed laser-generic documentation
+  - **`generate_code(prompt)`** — generates `laser-generic` Python code (imports `laser.generic`) using retrieved context + GPT
+  - **`version_info()`** — returns server version, model, and vectorstore metadata
 ## Prerequisites
 
 - Python 3.11
 - Docker (with daemon running)
 - An OpenAI API key (for embeddings and code generation)
-- A built `combined_mkdocs.md` from the [laser-measles](https://github.com/InstituteforDiseaseModeling/laser-measles) repo (for `jenner-measles-mcp`)
+- Documentation sources (all checked into this repo): `laser.pdf` (core),
+  `laser-measles.pdf` (measles), and `laser-generic.md` (laser-generic, header
+  `**laser-generic version: X.Y.Z**`)
 
 ## Setup
 
@@ -38,44 +46,43 @@ Create a `.env` file in the project root:
 OPENAI_API_KEY=sk-...
 ```
 
-### 2. Build the documentation artifact (laser-measles only)
+### 2. Documentation sources
 
-The measles vectorstore is built from a combined markdown file produced by the
-laser-measles repo — not from a static PDF. In the laser-measles repo, run:
+Each server indexes its own documentation source, all checked into this repo:
 
-```bash
-make docs-jenner
-# produces: dist/combined_mkdocs.md
-```
+| Server | Source | Format |
+|--------|--------|--------|
+| `jenner-mcp` (core) | `laser.pdf` | PDF (version from cover `Release X.Y.Z`) |
+| `jenner-measles-mcp` | `laser-measles.pdf` | PDF (version from cover `Release X.Y.Z`) |
+| `jenner-generic-mcp` | `laser-generic.md` | Markdown (version from header `**laser-generic version: X.Y.Z**`) |
 
-This runs the full pipeline: jupytext → nbconvert → mkdocs build → concat → `dist/combined_mkdocs.md`.
-See the [laser-measles README](https://github.com/InstituteforDiseaseModeling/laser-measles) for details.
+The `laser-generic.md` artifact comes from the laser-generic docs build (a
+combined markdown of the rendered docs). To refresh it, regenerate it there and
+replace the file in this repo (or pass `GENERIC_MD=/path/to.md` to the ingest target).
 
 ### 3. Build the vectorstores
 
 The ingest step runs entirely in Docker — no local virtual environment needed.
 
 ```bash
-# Measles vectorstore (from laser-measles combined markdown):
-make ingest-measles COMBINED_MD=/path/to/laser-measles/dist/combined_mkdocs.md
+make ingest-core       # laser.pdf          -> vectorstore/
+make ingest-measles    # laser-measles.pdf  -> vectorstore_measles/
+make ingest-generic    # laser-generic.md   -> vectorstore_generic/
+make ingest-all        # all three
 
-# Core LASER vectorstore (from laser.pdf in this repo):
-make ingest-core
-
-# Both:
-make ingest-all COMBINED_MD=/path/to/laser-measles/dist/combined_mkdocs.md
+# Override a source path if it lives elsewhere:
+make ingest-measles MEASLES_PDF=/path/to/laser-measles.pdf
+make ingest-generic GENERIC_MD=/path/to/laser-generic.md
 ```
-
-If `laser-measles` is checked out alongside this repo, the path is typically
-`../laser-measles/dist/combined_mkdocs.md`.
 
 ### 4. Start the servers
 
 ```bash
-make run-all           # start both servers as Docker daemons
+make run-all           # start all three servers as Docker daemons
 # or individually:
 make run-core
 make run-measles
+make run-generic
 ```
 
 ### 5. Register the servers with Claude Code
@@ -83,14 +90,17 @@ make run-measles
 ```bash
 claude mcp add jenner-mcp --transport http "http://localhost:9765/mcp"
 claude mcp add jenner-measles-mcp --transport http "http://localhost:9766/mcp"
+claude mcp add jenner-generic-mcp --transport http "http://localhost:9767/mcp"
 ```
 
 After registration, restart Claude Code. The following tools will be available:
 - `mcp__jenner-mcp__search` / `mcp__jenner-mcp__generate_code`
 - `mcp__jenner-measles-mcp__search` / `mcp__jenner-measles-mcp__generate_code`
+- `mcp__jenner-generic-mcp__search` / `mcp__jenner-generic-mcp__generate_code`
 
-> **Note:** If ports 9765/9766 are unavailable, override with `PORT_CORE` and `PORT_MEASLES`
-> (e.g. `make run-core PORT_CORE=8080`) and update the URLs above accordingly.
+> **Note:** If ports 9765/9766/9767 are unavailable, override with `PORT_CORE`,
+> `PORT_MEASLES`, and `PORT_GENERIC` (e.g. `make run-core PORT_CORE=8080`) and
+> update the URLs above accordingly.
 
 ## Connecting to the deployed services
 
@@ -152,9 +162,11 @@ Run `make help` for the full reference.
 laser-mcp/
 ├── main.py                # jenner-mcp server (core LASER)
 ├── main_measles.py        # jenner-measles-mcp server (measles)
+├── main_generic.py        # jenner-generic-mcp server (laser-generic)
 ├── ingest.py              # vectorstore ingestion script
 ├── Dockerfile             # core server image
 ├── Dockerfile.measles     # measles server image
+├── Dockerfile.generic     # laser-generic server image
 ├── Dockerfile.ingest      # ingest-only image
 ├── docker-compose.yml     # service definitions
 ├── Makefile               # all build/run/stop targets
@@ -162,11 +174,14 @@ laser-mcp/
 ├── .env                   # API keys (not committed)
 ├── vectorstore/           # FAISS index for core LASER (generated)
 ├── vectorstore_measles/   # FAISS index for measles (generated)
+├── vectorstore_generic/   # FAISS index for laser-generic (generated)
 ├── laser.pdf              # LASER core documentation
-└── tests/                 # prompt test suite and validators
+├── laser-measles.pdf      # measles documentation
+├── laser-generic.md       # laser-generic documentation (combined markdown)
+└── tests/                 # prompt test suites and validators
 ```
 
-## Updating the Measles Vectorstore
+## Updating a Vectorstore
 
 When laser-measles documentation changes, rebuild the artifact and re-deploy:
 
@@ -242,29 +257,14 @@ conda env, …) — pass `PYTHON=` on any `test-*` target:
 make test-measles PYTHON=/path/to/your/python
 ```
 
-## How the Measles RAG Pipeline Works
+## How the laser-generic RAG Pipeline Works
+
+The `laser-generic.md` artifact is a combined markdown of the rendered
+laser-generic docs (docs pages + executed tutorials + API docstrings,
+concatenated into one file with a `**laser-generic version: X.Y.Z**` header).
 
 ```
-laser-measles/
-  docs/tutorials/tut_*.py   ─→ jupytext ─→ tut_*.ipynb
-                                               ↓
-                                         nbconvert --execute
-                                               ↓
-  docs/*.md  ──────────────────────────→ dist/executed_nbs/
-  src/**/*.py (docstrings)                     │
-        ↓                                      │
-   mkdocs build                                │
-        ↓                                      │
-  dist/mkdocs/ (HTML)  ──────────────→ concat_mkdocs.py
-                                               ↓
-                                    dist/combined_mkdocs.md   ← handoff
-                                               │
-laser-mcp/                                     │
-  make ingest-measles  ←─────────────────────┘
-        ↓
-  vectorstore_measles/ (FAISS)
-        ↓
-  jenner-measles-mcp (Docker)
+laser-generic.md  ──→ make ingest-generic ──→ vectorstore_generic/ (FAISS) ──→ jenner-generic-mcp (Docker)
 ```
 
 ## MCP server design
