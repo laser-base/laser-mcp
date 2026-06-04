@@ -1,0 +1,1 @@
+Using laser-generic, build a single-patch SI model with a population of 50,000 agents where 1% are initially infected. Run for 120 days with transmission that spreads the infection through the population. When finished, print the final number of infected agents as `Final infected: <n>` and the total population as `Total population: <n>`.
