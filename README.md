@@ -206,3 +206,41 @@ laser-mcp/                                     │
         ↓
   jenner-measles-mcp (Docker)
 ```
+
+## MCP server design
+
+The previous section traced how the vectorstore is built. This section is about what the running server does with it.
+
+Each MCP server in this repo (`jenner-mcp`, `jenner-measles-mcp`) is a thin [FastMCP](https://github.com/jlowin/fastmcp) application (the core server is wired through FastAPI) that exposes three tools and answers them by retrieving from a FAISS vector store of one LASER library's documentation. The pattern is Retrieval-Augmented Generation (RAG) packaged as MCP tools — the calling AI assistant doesn't see the retrieval or the LLM call; it sees a tool that returns documentation chunks, or a tool that returns code.
+
+### Tools
+
+- **`search(query: str)`** — semantic search. Returns the top-5 most relevant text chunks verbatim. Pure retrieval, no model in the loop.
+- **`generate_code(prompt: str)`** — same top-5 retrieval, but the chunks are then sent to an OpenAI chat model (`gpt-4o` for core, `gpt-5-mini` for measles) along with a system prompt that pins the canonical laser-core 1.0 public API. Returns Python code.
+- **`version_info()`** — diagnostic. Reports server version (typically the image tag or git SHA), generation model, ingested docs version, and vectorstore chunk count. The test runners use this primarily to detect laser-core docs/API drift versus the client's local `laser-core` install.
+
+### Two phases
+
+**1. Ingest (offline, in Docker, one per docs version).** `ingest.py` slices the source document into ~1 KB overlapping chunks — markdown is split on heading boundaries first so sections stay coherent — runs each chunk through OpenAI's embedding API, and persists the FAISS index to disk alongside an `ingest_metadata.json` recording the docs version. The vectorstore is baked into the Docker image at build time, so each deployed image *is* a docs snapshot.
+
+**2. Serve (every request).** The server loads the FAISS index into memory on startup. `search` calls embed the query, fetch top-k chunks, and return them. `generate_code` calls do the same retrieval, then send the chunks plus the user's prompt to OpenAI for completion under a system prompt that hard-codes correct API usage.
+
+### What's MCP plumbing vs. what's specific to this design
+
+The MCP protocol provides the boilerplate: tool registration, JSON-over-HTTP transport, stateless calls, client discovery. Any MCP-aware assistant (Claude Code, Claude Desktop, custom agents) can use these servers without bespoke integration. None of that is innovation — it's what any MCP server does.
+
+What's specific to *this* design, beyond the MCP plumbing:
+
+- **RAG packaged as a callable tool, not a chat UI.** The calling agent gets documentation lookup as a single function call. The same MCP server serves any client, and the library-author-shipped retrieval logic is reused everywhere.
+
+- **A library author publishes an MCP server.** Each server represents one Python library. Conceptually similar to how a library publishes Sphinx docs for human readers; this is the AI-assistant equivalent. Not many libraries do this today; it's a deployment model worth borrowing.
+
+- **Server-side opinions in `generate_code`.** The system prompt hard-codes the canonical laser-core 1.0 import patterns, `LaserFrame` construction rules, property-access conventions, and so on — and tells the model these rules override anything in retrieved context. This is what separates flaky from reliable code generation: the library maintainer enforces *current* API rather than hoping retrieval and the LLM cooperate.
+
+- **`search` and `generate_code` as separate verbs.** A caller can ask for raw context and write code itself, or hand the prompt to the server and get code back. The prompt test suite exercises both modes independently and catches different classes of regression (retrieval quality vs. generation correctness).
+
+- **Versioned, immutable docs snapshots.** Ingest produces an artifact (the FAISS index + metadata); the Docker image is built around it. Promotions between tiers (alpha → beta → prod) are deterministic image moves, rollbacks are atomic, and `version_info` lets every client see exactly what corpus the server is serving.
+
+- **End-to-end test suite against the deployed MCP.** `tests/prompt_test_suite_*` calls the running server, executes the generated code as a subprocess, and validates structured outputs — so a docs regression, model regression, or prompt regression all surface before users do. "Test the knowledge base, not just the code" is uncommon and worth doing.
+
+In short: the MCP protocol is generic; the *design choices* are deliberate — a library-author-published, version-pinned RAG service, with strict-correctness rules baked in server-side and a real end-to-end test suite.
