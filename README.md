@@ -211,7 +211,7 @@ laser-mcp/                                     │
 
 The previous section traced how the vectorstore is built. This section is about what the running server does with it.
 
-Each MCP server in this repo (`jenner-mcp`, `jenner-measles-mcp`) is a thin [FastMCP](https://github.com/jlowin/fastmcp) + FastAPI application that exposes three tools and answers them by retrieving from a FAISS vector store of one LASER library's documentation. The pattern is Retrieval-Augmented Generation (RAG) packaged as MCP tools — the calling AI assistant doesn't see the retrieval or the LLM call; it sees a tool that returns documentation chunks, or a tool that returns code.
+Each MCP server in this repo (`jenner-mcp`, `jenner-measles-mcp`) is a thin [FastMCP](https://github.com/jlowin/fastmcp) application (the core server is wired through FastAPI) that exposes three tools and answers them by retrieving from a FAISS vector store of one LASER library's documentation. The pattern is Retrieval-Augmented Generation (RAG) packaged as MCP tools — the calling AI assistant doesn't see the retrieval or the LLM call; it sees a tool that returns documentation chunks, or a tool that returns code.
 
 ### Tools
 
