@@ -217,7 +217,7 @@ Each MCP server in this repo (`jenner-mcp`, `jenner-measles-mcp`) is a thin [Fas
 
 - **`search(query: str)`** — semantic search. Returns the top-5 most relevant text chunks verbatim. Pure retrieval, no model in the loop.
 - **`generate_code(prompt: str)`** — same top-5 retrieval, but the chunks are then sent to an OpenAI chat model (`gpt-4o` for core, `gpt-5-mini` for measles) along with a system prompt that pins the canonical laser-core 1.0 public API. Returns Python code.
-- **`version_info()`** — diagnostic. Reports server git SHA, generation model, ingested docs version, and vectorstore chunk count. The prompt test suite uses this to detect version drift between the server's docs and the client's installed library.
+- **`version_info()`** — diagnostic. Reports server version (typically the image tag or git SHA), generation model, ingested docs version, and vectorstore chunk count. The test runners use this primarily to detect laser-core docs/API drift versus the client's local `laser-core` install.
 
 ### Two phases
 
