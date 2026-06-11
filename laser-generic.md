@@ -3324,7 +3324,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -3554,7 +3554,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -4175,8 +4175,8 @@ print(r"All fitted CBR are within 10% of known CBR: " + str(np.all(np.abs((outpu
 ```
 
 ```
-All fitted beta are within 10% of known beta: False
-All fitted CBR are within 10% of known CBR: False
+All fitted beta are within 10% of known beta: True
+All fitted CBR are within 10% of known CBR: True
 ```
 
 ```python
@@ -4185,40 +4185,40 @@ output
 
 ```
 seed   beta  cbr                                              cases  \
-0    42  0.010   35  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, ...   
-1    43  0.015   39  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, ...   
-2    44  0.020   44  [5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7, ...   
-3    45  0.025   36  [5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7, ...   
-4    46  0.030   24  [5, 6, 7, 7, 8, 8, 8, 8, 9, 9, 9, 10, 11, 11, ...   
-5    47  0.035   20  [5, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 11, 11, ...   
-6    48  0.040   43  [5, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 9, 9, 10,...   
-7    49  0.045   43  [5, 6, 7, 7, 7, 8, 8, 8, 10, 10, 11, 12, 12, 1...   
-8    50  0.050   24  [5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, ...   
-9    51  0.055   30  [5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, ...   
+0    42  0.010   35  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, ...   
+1    43  0.015   39  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, ...   
+2    44  0.020   44  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 7, 7, 7, ...   
+3    45  0.025   36  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 7, 7, 7, ...   
+4    46  0.030   24  [5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 8, 8, 8, 8, 8, ...   
+5    47  0.035   20  [5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 8, 8, 8, 9, 9, ...   
+6    48  0.040   43  [5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 8, 8, 8, 9, 9, ...   
+7    49  0.045   43  [5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 8, 8, 8, 9, 9, ...   
+8    50  0.050   24  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 7, 7, ...   
+9    51  0.055   30  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 7, 7, ...   
 
-   fitted_beta    fitted_size  fitted_cbr   fitted_t0  \
-0     0.010487  100000.999673   52.000687 -100.000000   
-1     0.014907   99999.970645   39.068446  -90.244581   
-2     0.023290   99999.353332   42.353371   -3.782057   
-3     0.028392   99999.456924   36.717110   -3.424578   
-4     0.029913  100000.621593   23.609771  -45.975569   
-5     0.034688  100000.851439   20.546596  -62.089068   
-6     0.039640  100000.006103   43.612593  -44.913896   
-7     0.044353   99999.909872   42.627957  -40.965340   
-8     0.049281  100000.871946   23.854444  -31.056797   
-9     0.054073   99999.552150   28.456496  -18.522141   
+   fitted_beta    fitted_size  fitted_cbr  fitted_t0  \
+0     0.009970  100000.445661   35.761186 -81.073733   
+1     0.014909  100000.127378   39.910362   7.915402   
+2     0.019850   99999.040289   45.253963   0.198877   
+3     0.024859  100000.106497   37.165440 -16.185844   
+4     0.031867   99999.632847   24.657025  -2.092985   
+5     0.034750   99999.161315   20.132012 -15.421761   
+6     0.039776  100000.085840   43.945310 -34.791902   
+7     0.044478  100000.447344   43.402952 -26.927722   
+8     0.049017  100000.060413   23.719153 -19.443158   
+9     0.054356  100000.281080   29.206189 -10.023795   
 
                                               births  
-0  [15, 10, 5, 8, 10, 9, 10, 7, 9, 9, 10, 17, 8, ...  
-1  [14, 12, 5, 8, 12, 10, 14, 9, 8, 9, 11, 15, 9,...  
-2  [14, 16, 10, 8, 13, 11, 13, 6, 12, 10, 12, 14,...  
-3  [12, 10, 12, 6, 10, 8, 14, 2, 8, 10, 10, 11, 7...  
-4  [5, 4, 11, 4, 4, 7, 9, 4, 7, 8, 4, 6, 6, 5, 3,...  
-5  [6, 4, 9, 2, 7, 7, 3, 4, 8, 9, 7, 2, 3, 5, 3, ...  
-6  [13, 15, 8, 9, 11, 12, 10, 8, 13, 15, 15, 14, ...  
-7  [11, 15, 10, 10, 15, 13, 6, 9, 12, 17, 12, 13,...  
-8  [10, 10, 4, 4, 8, 10, 2, 5, 7, 15, 10, 7, 6, 5...  
-9  [8, 16, 8, 6, 8, 7, 2, 9, 6, 10, 8, 8, 10, 6, ...
+0  [10, 10, 9, 12, 7, 10, 16, 11, 13, 8, 10, 14, ...  
+1  [11, 12, 8, 9, 6, 12, 18, 15, 15, 10, 12, 13, ...  
+2  [13, 11, 7, 11, 8, 15, 18, 18, 17, 12, 12, 14,...  
+3  [10, 10, 6, 10, 5, 11, 16, 12, 17, 8, 11, 14, ...  
+4  [7, 7, 7, 8, 4, 9, 11, 8, 8, 6, 7, 10, 11, 7, ...  
+5  [4, 2, 6, 8, 3, 8, 10, 7, 8, 7, 4, 8, 10, 6, 7...  
+6  [13, 12, 8, 10, 7, 12, 18, 14, 15, 11, 11, 14,...  
+7  [11, 12, 7, 8, 8, 15, 18, 12, 16, 12, 10, 13, ...  
+8  [8, 8, 7, 7, 3, 10, 12, 8, 7, 8, 5, 9, 12, 7, ...  
+9  [8, 7, 7, 7, 3, 10, 13, 10, 12, 10, 5, 10, 12,...
 ```
 
 ```python
@@ -4303,7 +4303,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -4729,8 +4729,8 @@ print(
 ```
 
 ```
-All fitted beta are within 10% of known beta: True
-All fitted gamma are within 20% of known gamma: True
+All fitted beta are within 10% of known beta: False
+All fitted gamma are within 20% of known gamma: False
 ```
 
 ```python
@@ -4751,28 +4751,28 @@ seed      beta     gamma  \
 9     9  0.080437  0.009030   
 
                                                cases  fitted_beta  \
-0  [[3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,...     0.029368   
-1  [[3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,...     0.064756   
-2  [[3, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,...     0.086093   
-3  [[3, 3, 4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,...     0.066388   
-4  [[3, 3, 5, 7, 7, 10, 10, 10, 10, 10, 10, 11, 1...     0.062098   
-5  [[3, 3, 4, 6, 6, 7, 7, 7, 6, 6, 6, 7, 7, 9, 10...     0.048783   
-6  [[3, 4, 5, 6, 6, 8, 8, 9, 8, 8, 8, 11, 11, 13,...     0.096004   
-7  [[2, 2, 3, 4, 4, 5, 5, 5, 5, 5, 5, 7, 6, 10, 1...     0.079572   
-8  [[3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 7, 7,...     0.084583   
-9  [[2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,...     0.078388   
+0  [[3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 5, 5, 6,...     0.029340   
+1  [[4, 4, 4, 4, 4, 4, 5, 6, 6, 7, 9, 9, 10, 12, ...     0.064907   
+2  [[4, 4, 4, 4, 5, 6, 7, 9, 9, 9, 11, 11, 12, 14...     0.086422   
+3  [[4, 4, 4, 4, 4, 4, 5, 6, 6, 7, 9, 9, 10, 12, ...     0.066400   
+4  [[4, 4, 4, 4, 4, 4, 5, 6, 6, 7, 9, 9, 10, 12, ...     0.062541   
+5  [[3, 3, 3, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 4,...     0.048642   
+6  [[4, 4, 4, 4, 5, 6, 7, 9, 8, 9, 10, 9, 10, 12,...     0.097113   
+7  [[3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 6, 6, 6, 7, 8,...     0.079419   
+8  [[4, 3, 3, 3, 3, 3, 4, 4, 4, 5, 6, 6, 7, 8, 9,...     0.084920   
+9  [[3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 6, 6, 7, 8, 9,...     0.067360   
 
    fitted_gamma  fitted_t0                                          recovered  
-0      0.004720  20.838835  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
-1      0.008288  -4.290726  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
-2      0.004543 -10.462367  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
-3      0.004484 -14.267791  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
-4      0.007300 -32.528845  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
-5      0.007794 -44.728408  [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,...  
-6      0.007926 -16.705762  [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,...  
-7      0.005687 -15.736388  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,...  
-8      0.004480  -7.118933  [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
-9      0.008481   7.971066  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...
+0      0.004641 -59.454272  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
+1      0.008293 -33.537952  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
+2      0.004553 -22.649915  [[0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,...  
+3      0.004484 -28.390547  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
+4      0.007361 -35.695344  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
+5      0.007773 -24.803521  [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,...  
+6      0.008001 -15.778216  [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0,...  
+7      0.005686 -17.099077  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,...  
+8      0.004489 -14.685982  [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...  
+9      0.007029 -45.180397  [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,...
 ```
 
 ### Quick demonstration of first-order error accumulation
@@ -6615,16 +6615,16 @@ for idx, row in output.iterrows():
 ```
 
 ```
-Row 0: gamma=0.004783, avg(recovered/cases)=0.004602, diff=0.000181
-Row 1: gamma=0.008704, avg(recovered/cases)=0.008458, diff=0.000246
-Row 2: gamma=0.004881, avg(recovered/cases)=0.004585, diff=0.000295
-Row 3: gamma=0.004713, avg(recovered/cases)=0.004483, diff=0.000230
-Row 4: gamma=0.007682, avg(recovered/cases)=0.007355, diff=0.000328
-Row 5: gamma=0.008158, avg(recovered/cases)=0.008146, diff=0.000011
-Row 6: gamma=0.008644, avg(recovered/cases)=0.008615, diff=0.000029
-Row 7: gamma=0.006014, avg(recovered/cases)=0.005965, diff=0.000050
-Row 8: gamma=0.004760, avg(recovered/cases)=0.004959, diff=0.000198
-Row 9: gamma=0.009030, avg(recovered/cases)=0.008822, diff=0.000207
+Row 0: gamma=0.004783, avg(recovered/cases)=0.004298, diff=0.000485
+Row 1: gamma=0.008704, avg(recovered/cases)=0.008321, diff=0.000383
+Row 2: gamma=0.004881, avg(recovered/cases)=0.004870, diff=0.000010
+Row 3: gamma=0.004713, avg(recovered/cases)=0.004502, diff=0.000212
+Row 4: gamma=0.007682, avg(recovered/cases)=0.007367, diff=0.000315
+Row 5: gamma=0.008158, avg(recovered/cases)=0.008504, diff=0.000346
+Row 6: gamma=0.008644, avg(recovered/cases)=0.008697, diff=0.000053
+Row 7: gamma=0.006014, avg(recovered/cases)=0.006012, diff=0.000002
+Row 8: gamma=0.004760, avg(recovered/cases)=0.004907, diff=0.000147
+Row 9: gamma=0.009030, avg(recovered/cases)=0.008766, diff=0.000263
 ```
 
 
@@ -6743,7 +6743,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -9938,7 +9938,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -10140,7 +10140,7 @@ fitqual
 _[Figure output omitted: Figure size 640x480 with 1 Axes]_
 
 ```
-KstestResult(statistic=np.float64(0.0029471607261890853), pvalue=np.float64(0.0033260990430899343), statistic_location=np.float64(0.2684931506849315), statistic_sign=np.int8(1))
+KstestResult(statistic=np.float64(0.002871889103989403), pvalue=np.float64(0.004608471741559569), statistic_location=np.float64(0.09863013698630137), statistic_sign=np.int8(1))
 ```
 
 ## Second scientific test check
@@ -10183,7 +10183,7 @@ print("RMSE = ", np.sqrt(mse))
 _[Figure output omitted: Figure size 640x480 with 1 Axes]_
 
 ```
-RMSE =  0.006048313575958908
+RMSE =  0.006555039991358575
 ```
 
 ## Third scientific test
@@ -10219,7 +10219,7 @@ fitqual
 _[Figure output omitted: Figure size 640x480 with 1 Axes]_
 
 ```
-KstestResult(statistic=np.float64(0.003666427927883631), pvalue=np.float64(0.0009508000849819395), statistic_location=np.float64(15.465753424657533), statistic_sign=np.int8(-1))
+KstestResult(statistic=np.float64(0.005091270607766929), pvalue=np.float64(7.407613646136576e-07), statistic_location=np.float64(10.63013698630137), statistic_sign=np.int8(-1))
 ```
 
 ## Larger test suite
@@ -10297,7 +10297,7 @@ for index, row in output.iterrows():
 ```
 
 ```
-Running model 1 of 25 with R0=5.27, cbr=78.16:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 1 of 25 with R0=6.94, cbr=88.13:   0%|          | 0/18250 [00:00<?, ?it/s]
 ```
 
 ```
@@ -11009,7 +11009,7 @@ Running model 1 of 25 with R0=5.27, cbr=78.16: 100%|█████████�
 ```
 
 ```
-Running model 2 of 25 with R0=6.57, cbr=73.85:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 2 of 25 with R0=9.22, cbr=97.96:  67%|██████▋   | 12263/18250 [00:06<00:05, 1150.83it/s]
 ```
 
 ```
@@ -11669,7 +11669,7 @@ Running model 2 of 25 with R0=6.57, cbr=73.85: 100%|█████████�
 ```
 
 ```
-Running model 3 of 25 with R0=13.22, cbr=84.36:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 3 of 25 with R0=14.96, cbr=71.72:  77%|███████▋  | 14002/18250 [00:10<00:03, 1228.08it/s]
 ```
 
 ```
@@ -12249,7 +12249,7 @@ Running model 3 of 25 with R0=13.22, cbr=84.36: 100%|█████████
 ```
 
 ```
-Running model 4 of 25 with R0=12.66, cbr=82.45:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 4 of 25 with R0=10.68, cbr=84.26:  56%|█████▌    | 10237/18250 [00:09<00:08, 968.14it/s]
 ```
 
 ```
@@ -12837,7 +12837,7 @@ Running model 4 of 25 with R0=12.66, cbr=82.45: 100%|█████████
 ```
 
 ```
-Running model 5 of 25 with R0=9.30, cbr=96.56:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 5 of 25 with R0=12.29, cbr=97.23:  31%|███       | 5656/18250 [00:05<00:14, 874.48it/s]
 ```
 
 ```
@@ -13477,7 +13477,7 @@ Running model 5 of 25 with R0=9.30, cbr=96.56: 100%|█████████�
 ```
 
 ```
-Running model 6 of 25 with R0=12.45, cbr=89.47:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 6 of 25 with R0=10.72, cbr=88.96:   7%|▋         | 1325/18250 [00:01<00:15, 1114.87it/s]
 ```
 
 ```
@@ -14073,7 +14073,7 @@ Running model 6 of 25 with R0=12.45, cbr=89.47: 100%|█████████
 ```
 
 ```
-Running model 7 of 25 with R0=8.56, cbr=90.18:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 6 of 25 with R0=10.72, cbr=88.96:  79%|███████▉  | 14483/18250 [00:15<00:04, 842.64it/s]
 ```
 
 ```
@@ -14713,7 +14713,7 @@ Running model 7 of 25 with R0=8.56, cbr=90.18: 100%|█████████�
 ```
 
 ```
-Running model 8 of 25 with R0=5.25, cbr=85.86:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 7 of 25 with R0=6.01, cbr=92.00:  57%|█████▋    | 10451/18250 [00:10<00:08, 904.90it/s]
 ```
 
 ```
@@ -15429,7 +15429,7 @@ Running model 8 of 25 with R0=5.25, cbr=85.86: 100%|█████████�
 ```
 
 ```
-Running model 9 of 25 with R0=7.97, cbr=90.79:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 8 of 25 with R0=13.21, cbr=93.07:  47%|████▋     | 8640/18250 [00:07<00:08, 1116.06it/s]
 ```
 
 ```
@@ -16081,7 +16081,7 @@ Running model 9 of 25 with R0=7.97, cbr=90.79: 100%|█████████�
 ```
 
 ```
-Running model 10 of 25 with R0=6.45, cbr=73.32:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 10 of 25 with R0=10.39, cbr=87.80:  18%|█▊        | 3220/18250 [00:01<00:05, 2571.39it/s]
 ```
 
 ```
@@ -16737,7 +16737,7 @@ Running model 10 of 25 with R0=6.45, cbr=73.32: 100%|█████████
 ```
 
 ```
-Running model 11 of 25 with R0=9.17, cbr=75.72:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 12 of 25 with R0=10.48, cbr=85.99:   4%|▍         | 757/18250 [00:00<00:06, 2642.10it/s]
 ```
 
 ```
@@ -17341,7 +17341,7 @@ Running model 11 of 25 with R0=9.17, cbr=75.72: 100%|█████████
 ```
 
 ```
-Running model 12 of 25 with R0=7.22, cbr=80.14:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 13 of 25 with R0=7.65, cbr=88.84:  63%|██████▎   | 11535/18250 [00:05<00:03, 1713.09it/s]
 ```
 
 ```
@@ -17981,7 +17981,7 @@ Running model 12 of 25 with R0=7.22, cbr=80.14: 100%|█████████
 ```
 
 ```
-Running model 13 of 25 with R0=14.45, cbr=97.18:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 14 of 25 with R0=12.76, cbr=98.51:  92%|█████████▏| 16720/18250 [00:10<00:01, 1487.31it/s]
 ```
 
 ```
@@ -18561,7 +18561,7 @@ Running model 13 of 25 with R0=14.45, cbr=97.18: 100%|████████�
 ```
 
 ```
-Running model 14 of 25 with R0=7.93, cbr=75.16:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 16 of 25 with R0=13.92, cbr=75.83:  24%|██▍       | 4457/18250 [00:02<00:08, 1549.88it/s]
 ```
 
 ```
@@ -19181,7 +19181,7 @@ Running model 14 of 25 with R0=7.93, cbr=75.16: 100%|█████████
 ```
 
 ```
-Running model 15 of 25 with R0=6.71, cbr=82.02:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 17 of 25 with R0=12.12, cbr=78.05:  26%|██▌       | 4670/18250 [00:03<00:10, 1333.62it/s]
 ```
 
 ```
@@ -19841,7 +19841,7 @@ Running model 15 of 25 with R0=6.71, cbr=82.02: 100%|█████████
 ```
 
 ```
-Running model 16 of 25 with R0=8.25, cbr=89.59:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 18 of 25 with R0=5.85, cbr=95.74:  11%|█         | 1939/18250 [00:01<00:19, 821.09it/s]
 ```
 
 ```
@@ -20481,7 +20481,7 @@ Running model 16 of 25 with R0=8.25, cbr=89.59: 100%|█████████
 ```
 
 ```
-Running model 17 of 25 with R0=5.66, cbr=90.70:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 18 of 25 with R0=5.85, cbr=95.74:  80%|████████  | 14637/18250 [00:16<00:05, 692.50it/s]
 ```
 
 ```
@@ -21185,7 +21185,7 @@ Running model 17 of 25 with R0=5.66, cbr=90.70: 100%|█████████
 ```
 
 ```
-Running model 18 of 25 with R0=13.47, cbr=82.82:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 19 of 25 with R0=12.93, cbr=74.33:  65%|██████▍   | 11825/18250 [00:11<00:06, 978.92it/s]
 ```
 
 ```
@@ -21753,7 +21753,7 @@ Running model 18 of 25 with R0=13.47, cbr=82.82: 100%|████████�
 ```
 
 ```
-Running model 19 of 25 with R0=6.95, cbr=91.07:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 20 of 25 with R0=5.95, cbr=92.94:  34%|███▍      | 6282/18250 [00:06<00:13, 859.74it/s]
 ```
 
 ```
@@ -22421,7 +22421,7 @@ Running model 19 of 25 with R0=6.95, cbr=91.07: 100%|█████████
 ```
 
 ```
-Running model 20 of 25 with R0=5.39, cbr=94.88:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 21 of 25 with R0=6.65, cbr=79.84:  17%|█▋        | 3091/18250 [00:02<00:10, 1481.53it/s]
 ```
 
 ```
@@ -23141,7 +23141,7 @@ Running model 20 of 25 with R0=5.39, cbr=94.88: 100%|█████████
 ```
 
 ```
-Running model 21 of 25 with R0=11.47, cbr=85.12:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 23 of 25 with R0=8.50, cbr=86.98:   6%|▌         | 1054/18250 [00:00<00:05, 3190.35it/s]
 ```
 
 ```
@@ -23737,7 +23737,7 @@ Running model 21 of 25 with R0=11.47, cbr=85.12: 100%|████████�
 ```
 
 ```
-Running model 22 of 25 with R0=13.94, cbr=98.11:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 24 of 25 with R0=9.48, cbr=81.05:  63%|██████▎   | 11588/18250 [00:05<00:02, 2239.05it/s]
 ```
 
 ```
@@ -24333,7 +24333,7 @@ Running model 22 of 25 with R0=13.94, cbr=98.11: 100%|████████�
 ```
 
 ```
-Running model 23 of 25 with R0=5.79, cbr=92.81:   0%|          | 0/18250 [00:00<?, ?it/s]
+Running model 25 of 25 with R0=11.97, cbr=73.59:  90%|█████████ | 16512/18250 [00:09<00:01, 1260.55it/s]
 ```
 
 ```
@@ -26263,8 +26263,8 @@ print(f"Number of sims >10% away for Iage: {(deviation_Iage > 0.1).sum()}")
 _[Figure output omitted: Figure size 1000x1500 with 3 Axes]_
 
 ```
-Average fractional deviation for Iage: 0.0043561576434845576
-Max deviation for Iage: 0.013122190853473662
+Average fractional deviation for Iage: 0.006235472236316083
+Max deviation for Iage: 0.020420291861021084
 Number of sims >5% away for Iage: 0
 Number of sims >10% away for Iage: 0
 ```
@@ -26274,7 +26274,7 @@ model.params.beta*90
 ```
 
 ```
-np.float64(13.88867085322102)
+np.float64(12.20066909521631)
 ```
 
 ```python
@@ -26283,31 +26283,31 @@ output
 
 ```
 cbr         R0  Average_Iage_observed  Average_Iage_expected  \
-0   78.155976   5.274049               2.503677               2.519371   
-1   73.845056   6.573632               2.129517               2.134978   
-2   84.357948  13.224189               0.932022               0.933602   
-3   82.445688  12.659855               0.998692               0.996949   
-4   96.560654   9.297741               1.171159               1.166642   
-5   89.467243  12.449602               0.939625               0.937280   
-6   90.176071   8.563582               1.363141               1.352337   
-7   85.864789   5.253924               2.283810               2.310270   
-8   90.791089   7.966906               1.443226               1.444185   
-9   73.324357   6.452694               2.191105               2.189902   
-10  75.720257   9.167754               1.496826               1.494265   
-11  80.140582   7.222644               1.788762               1.795780   
-12  97.176049  14.454146               0.752074               0.745911   
-13  75.156585   7.929315               1.752374               1.740144   
-14  82.018047   6.708371               1.895596               1.890847   
-15  89.586808   8.251416               1.393811               1.412344   
-16  90.695116   5.659730               2.051733               2.034964   
-17  82.821261  13.467488               0.933154               0.933076   
-18  91.071411   6.951530               1.662945               1.650250   
-19  94.883462   5.390966               2.035902               2.046075   
-20  85.116987  11.468933               1.067155               1.067262   
-21  98.106530  13.942832               0.768906               0.766260   
-22  92.814962   5.786872               1.950863               1.946710   
-23  94.939819  13.960619               0.790282               0.789654   
-24  79.586173  13.584819               0.955754               0.961165   
+0   88.130451   6.939948               1.707145               1.705835   
+1   97.959943   9.220338               1.162627               1.160380   
+2   71.720467  14.955801               0.952432               0.965236   
+3   84.262640  10.678910               1.152763               1.157379   
+4   97.232161  12.289858               0.876262               0.876785   
+5   88.961987  10.717129               1.092436               1.094723   
+6   91.999855   6.013343               1.889767               1.889278   
+7   93.074534  13.208375               0.862215               0.850619   
+8   91.246159  10.907811               1.055028               1.049773   
+9   87.795980  10.389982               1.142005               1.143569   
+10  74.598162   5.729765               2.397343               2.425543   
+11  85.993528  10.479142               1.167296               1.156635   
+12  88.841595   7.645622               1.528111               1.536504   
+13  98.507587  12.764800               0.834591               0.833723   
+14  70.224580  14.865213               0.989304               0.991106   
+15  75.830316  13.923591               0.978038               0.982496   
+16  78.048971  12.122457               1.112021               1.097536   
+17  95.736735   5.851461               1.852198               1.868990   
+18  74.333029  12.929147               1.071716               1.078619   
+19  92.939318   5.947596               1.907253               1.891678   
+20  79.844795   6.648916               1.944474               1.957692   
+21  89.478691   8.620488               1.366649               1.353442   
+22  86.978372   8.502122               1.402629               1.410094   
+23  81.052342   9.482849               1.325325               1.352952   
+24  73.587953  11.970607               1.176096               1.176373   
 
     Average_Sage_observed  Average_Sage_expected  Average_age_expected  
 0                     NaN                    NaN                   NaN  
@@ -26407,10 +26407,12 @@ from laser.core.propertyset import PropertySet
 import laser.core
 import laser.generic
 import laser.core.distributions as dists
+from laser.core.demographics import AliasedDistribution
+from laser.core.demographics import KaplanMeierEstimator
 from laser.generic import SIR
 from laser.generic import Model
 from laser.generic.utils import ValuesMap
-from laser.generic.vitaldynamics import ConstantPopVitalDynamics
+from laser.generic.vitaldynamics import BirthsByCBR, MortalityByEstimator
 from laser.core.utils import grid
 
 from scipy.ndimage import gaussian_filter1d
@@ -26423,7 +26425,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -26476,22 +26478,16 @@ parameters = PropertySet(
     {"seed": 4, "nticks": 365*100, "verbose": True, "beta": 0.4, "inf_mean": 12, "cbr": 90, "importation_period": 180, "importation_count": 3}
 )
 
-# Use ConstantPopVitalDynamics (recycles existing agents on death) instead of
-# BirthsByCBR + MortalityByEstimator. The recycling approach keeps the
-# LaserFrame at the initial population size regardless of CBR, so we can use
-# the deliberately-high CBR=90 (chosen for fast equilibration and short
-# oscillation period) without pre-allocating slots for billions of future
-# births. As a bonus, it keeps total N stable by construction — no reliance
-# on a KaplanMeierEstimator tuned to a specific CBR regime.
-recycle_rates = ValuesMap.from_scalar(parameters.cbr, nticks=parameters.nticks, nnodes=len(scenario))
+birthrate_map = ValuesMap.from_scalar(parameters.cbr, nticks=parameters.nticks, nnodes=len(scenario))
 infdurdist = dists.exponential(scale=parameters.inf_mean)
+rate_const = 365 * ((1 + parameters.cbr / 1000) ** (1/365) - 1) #to get stable population, small correction factor for the annual age-dist/KM estimators.
+stable_age_dist = np.array(1000*np.exp(-rate_const*np.arange(89)))
+pyramid = AliasedDistribution(stable_age_dist)
+survival = KaplanMeierEstimator(stable_age_dist.cumsum())
 ```
 
 ```python
-# Pass zero birthrates to Model so no slots are pre-allocated for future
-# births — ConstantPopVitalDynamics handles demographics via recycling.
-model = Model(scenario, parameters,
-              birthrates=ValuesMap.from_scalar(0.0, nticks=parameters.nticks, nnodes=len(scenario)))
+model = Model(scenario, parameters, birthrates=birthrate_map)
 
 model.components = [
     SIR.Susceptible(model),
@@ -26499,7 +26495,8 @@ model.components = [
     SIR.Infectious(model, infdurdist),
     Importation(model, infdurdist),
     SIR.Transmission(model, infdurdist),
-    ConstantPopVitalDynamics(model, recycle_rates),
+    BirthsByCBR(model, birthrate_map, pyramid),
+    MortalityByEstimator(model, estimator=survival),
 ]
 
 model.run()
@@ -26574,10 +26571,6 @@ OK, so now we are going to replicate the above test for many values of R0 and cb
 
 This takes 5+ minutes.
 
-> **Note on the CBR range.** The sweep below samples CBR in 70–100 per 1000 per year. The world average is ~18 and even the highest real-world country (Niger) is ~45 — so this range is *non-physical by design*. The author's choice is for measurement convenience: at higher CBR the system equilibrates faster (characteristic timescale ~ 1/CBR years), the oscillation period is shorter (so more cycles fit in a fixed-length simulation), and the disease is more endemically stable (lots of new susceptibles per year). All three accelerate the validation test.
->
-> The trade-off is that the demonstration directly verifies the analytic formula only in this convenience regime. The expectation is that the formula remains accurate at realistic CBRs (~15–40), but this notebook doesn't independently demonstrate it without the **"Regime robustness"** section near the end, which sweeps CBR across both regimes at fixed `R₀` and `inf_mean`.
-
 ```python
 nsims = 10
 nticks = 36500
@@ -26612,16 +26605,16 @@ params_df
 
 ```
 cbr   inf_mean         R0         A         G     T_exp        mu
-0  89.161361  71.133703   9.244367  1.420016  0.191696  3.278179  0.000234
-1  76.309392  84.293289   5.265966  3.187332  0.227084  5.345476  0.000201
-2  83.101028  94.850740  12.937357  1.049271  0.254583  3.247421  0.000219
-3  85.994976  57.630637  11.892778  1.112695  0.155862  2.616602  0.000226
-4  91.893305  56.767937  14.047758  0.871682  0.153430  2.297813  0.000241
-5  78.221186  63.361489   5.851914  2.736366  0.171353  4.302416  0.000206
-6  87.338707  72.912190  11.727110  1.113192  0.196473  2.938435  0.000229
-7  92.327771  98.986614  10.647264  1.173623  0.264852  3.503048  0.000242
-8  84.473690  77.553924  12.018861  1.118979  0.208877  3.037640  0.000222
-9  97.578066  82.548577   6.867456  1.830278  0.221496  4.000564  0.000255
+0  99.010895  88.969146   9.361466  1.266603  0.238267  3.451694  0.000259
+1  86.416967  59.884254  14.489773  0.894272  0.161865  2.390514  0.000227
+2  99.180531  93.149662  12.863060  0.891286  0.249190  2.961104  0.000259
+3  91.444480  99.170034  13.662893  0.902395  0.265389  3.074818  0.000240
+4  90.931865  58.192112   6.731654  2.004417  0.157248  3.527498  0.000238
+5  76.482685  79.866697   5.749486  2.856592  0.215340  4.927949  0.000202
+6  99.288234  50.449305  11.007427  1.055459  0.136432  2.384288  0.000259
+7  70.186908  69.328564   6.679722  2.595312  0.187525  4.383330  0.000186
+8  77.589471  52.208003  12.333802  1.180606  0.141523  2.568298  0.000205
+9  83.043746  97.832648   9.084439  1.550365  0.262423  4.007722  0.000219
 ```
 
 ```python
@@ -26643,20 +26636,21 @@ for i in range(nsims):
     scenario["R"] = np.round(pop * (1 / row["R0"])).astype(np.int32)
     scenario["S"] = scenario.population - scenario["I"] - scenario["R"]
 
-    # Zero birthrates → no capacity pre-allocation; ConstantPopVitalDynamics
-    # recycles existing agents at the configured rate.
-    recycle_rates = ValuesMap.from_scalar(parameters.cbr, nticks=parameters.nticks, nnodes=len(scenario))
-    model = Model(scenario, parameters,
-                  birthrates=ValuesMap.from_scalar(0.0, nticks=parameters.nticks, nnodes=len(scenario)))
+    birthrate_map = ValuesMap.from_scalar(parameters.cbr, nticks=parameters.nticks, nnodes=len(scenario))
+    model = Model(scenario, parameters, birthrates=birthrate_map)
     infdurdist = dists.exponential(scale=parameters.inf_mean)
-
+    rate_const = 365 * ((1 + parameters.cbr / 1000) ** (1/365) - 1) #to get stable population, small correction factor for the annual age-dist/KM estimators.
+    pyramid = AliasedDistribution(stable_age_dist := np.array(1000*np.exp(-rate_const*np.arange(89))))
+    survival = KaplanMeierEstimator(stable_age_dist.cumsum())
+    
     model.components = [
         SIR.Susceptible(model),
         SIR.Recovered(model),
         SIR.Infectious(model, infdurdist),
         Importation(model, infdurdist),
         SIR.Transmission(model, infdurdist),
-        ConstantPopVitalDynamics(model, recycle_rates),
+        BirthsByCBR(model, birthrate_map, pyramid),
+        MortalityByEstimator(model, estimator=survival),
     ]
 
     model.run(f"{i+1:2}/{nsims} simulations")
@@ -40277,64 +40271,35 @@ params_df
 
 ```
 cbr   inf_mean         R0         A         G     T_exp        mu  \
-0  89.161361  71.133703   9.244367  1.420016  0.191696  3.278179  0.000234   
-1  76.309392  84.293289   5.265966  3.187332  0.227084  5.345476  0.000201   
-2  83.101028  94.850740  12.937357  1.049271  0.254583  3.247421  0.000219   
-3  85.994976  57.630637  11.892778  1.112695  0.155862  2.616602  0.000226   
-4  91.893305  56.767937  14.047758  0.871682  0.153430  2.297813  0.000241   
-5  78.221186  63.361489   5.851914  2.736366  0.171353  4.302416  0.000206   
-6  87.338707  72.912190  11.727110  1.113192  0.196473  2.938435  0.000229   
-7  92.327771  98.986614  10.647264  1.173623  0.264852  3.503048  0.000242   
-8  84.473690  77.553924  12.018861  1.118979  0.208877  3.037640  0.000222   
-9  97.578066  82.548577   6.867456  1.830278  0.221496  4.000564  0.000255   
+0  99.010895  88.969146   9.361466  1.266603  0.238267  3.451694  0.000259   
+1  86.416967  59.884254  14.489773  0.894272  0.161865  2.390514  0.000227   
+2  99.180531  93.149662  12.863060  0.891286  0.249190  2.961104  0.000259   
+3  91.444480  99.170034  13.662893  0.902395  0.265389  3.074818  0.000240   
+4  90.931865  58.192112   6.731654  2.004417  0.157248  3.527498  0.000238   
+5  76.482685  79.866697   5.749486  2.856592  0.215340  4.927949  0.000202   
+6  99.288234  50.449305  11.007427  1.055459  0.136432  2.384288  0.000259   
+7  70.186908  69.328564   6.679722  2.595312  0.187525  4.383330  0.000186   
+8  77.589471  52.208003  12.333802  1.180606  0.141523  2.568298  0.000205   
+9  83.043746  97.832648   9.084439  1.550365  0.262423  4.007722  0.000219   
 
    T_obs_peakfinder1  T_obs_peakfinder2  T_obs_autocorr  
-0           2.275342           2.465753        2.449315  
-1           3.789041           3.754795        4.408219  
-2           2.347945           2.356164        1.282192  
-3           2.178082           1.919178        2.167123  
-4           1.928767           1.939726        2.032877  
-5           3.813699           3.863014        4.358904  
-6           2.271233           2.484932        2.591781  
-7           2.934247           3.176712        1.687671  
-8           2.764384           2.479452        3.775342  
-9           3.623288           3.638356        3.983562
+0                NaN                NaN             NaN  
+1                NaN                NaN             NaN  
+2                NaN                NaN             NaN  
+3                NaN                NaN             NaN  
+4                NaN                NaN             NaN  
+5                NaN                NaN             NaN  
+6                NaN                NaN             NaN  
+7                NaN                NaN             NaN  
+8                NaN                NaN             NaN  
+9                NaN                NaN             NaN
 ```
 
 ```python
-fig, ax = plt.subplots(figsize=(6, 6))
-
-# y=x reference line spanning the actual data range, not the hardcoded [1, 4]
-# from the original notebook (which fell short of the data once T_exp moved
-# into the 4-7 year range at realistic CBR).
-all_vals = pd.concat([
-    params_df["T_exp"],
-    params_df["T_obs_peakfinder1"],
-    params_df["T_obs_peakfinder2"],
-    params_df["T_obs_autocorr"],
-])
-t_min, t_max = all_vals.min(), all_vals.max()
-pad = 0.5 + 0.05 * (t_max - t_min)
-lim_lo, lim_hi = t_min - pad, t_max + pad
-
-ax.plot([lim_lo, lim_hi], [lim_lo, lim_hi], "k--", lw=1, alpha=0.4, label="y = x")
-
-ax.plot(params_df["T_exp"], params_df["T_obs_peakfinder1"], "o",
-        color="C0", ms=8, label="peak-finder")
-ax.plot(params_df["T_exp"], params_df["T_obs_peakfinder2"], "s",
-        color="C2", ms=8, label="valley-finder")
-ax.plot(params_df["T_exp"], params_df["T_obs_autocorr"], "x",
-        color="C3", ms=10, mew=2, label="autocorr FFT")
-
-ax.set_xlabel(r"$T_{\mathrm{exp}}$  (years, analytic)")
-ax.set_ylabel(r"$T_{\mathrm{obs}}$  (years, measured)")
-ax.set_title("Observed vs analytic oscillation period")
-ax.set_xlim(lim_lo, lim_hi)
-ax.set_ylim(lim_lo, lim_hi)
-ax.set_aspect("equal", adjustable="box")
-ax.grid(True, alpha=0.3)
-ax.legend(loc="best", framealpha=0.9)
-plt.tight_layout()
+plt.plot(params_df["T_exp"], params_df["T_obs_peakfinder1"], "o")
+plt.plot(params_df["T_exp"], params_df["T_obs_peakfinder2"], "o")
+plt.plot(params_df["T_exp"], params_df["T_obs_autocorr"], "rx")
+plt.plot([1, 4], [1, 4], "k--")
 plt.show()
 ```
 
@@ -48521,7 +48486,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -48957,7 +48922,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -49157,7 +49122,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -49995,7 +49960,7 @@ Sim 17/100:   0%|          | 0/730 [00:00<?, ?it/s]
 ```
 
 ```
-Sim 17/100:   0%|          | 1/730 [00:00<08:13,  1.48it/s]
+Sim 17/100:   0%|          | 1/730 [00:00<06:27,  1.88it/s]
 ```
 
 ```
@@ -53370,7 +53335,7 @@ print(f"{laser.generic.__version__=}")
 
 ```
 np.__version__='2.4.6'
-laser.core.__version__='1.0.4'
+laser.core.__version__='1.0.2'
 laser.generic.__version__='1.1.0'
 ```
 
@@ -54037,40 +54002,6 @@ print(f"{laser.core.__version__=}")
 print(f"{laser.generic.__version__=}")
 ```
 
-import numpy as np
-import pandas as pd
-import os
-import sys
-from laser.core.propertyset import PropertySet
-import matplotlib.pyplot as plt
-import pickle
-data\_dir = os.path.join('..', "data")
-sys.path.append(data\_dir)
-from EnglandWalesmeasles import data as engwal
-distances = np.load(os.path.join("..", "data", "EnglandWalesdistances.npy"))
-import laser.core
-import laser.generic
-print(f"{np.\_\_version\_\_=}")
-print(f"{laser.core.\_\_version\_\_=}")
-print(f"{laser.generic.\_\_version\_\_=}")
-
-```python
----------------------------------------------------------------------------
-ModuleNotFoundError                       Traceback (most recent call last)
-Cell In[2], line 14
-     11 data_dir = os.path.join('..', "data")
-     12 sys.path.append(data_dir)
----> 14 from EnglandWalesmeasles import data as engwal
-     15 distances = np.load(os.path.join("..", "data", "EnglandWalesdistances.npy"))
-     17 import laser.core
-
-ModuleNotFoundError: No module named 'EnglandWalesmeasles'
-```
-
-In [ ]:
-
-Copied!
-
 ```python
 ---------------------------------------------------------------------------
 ModuleNotFoundError                       Traceback (most recent call last)
@@ -54091,24 +54022,9 @@ EWdata = pd.DataFrame([{"name": placename,
          "longitude": place.longitude} for placename, place in engwal.places.items()])
 ```
 
-EWdata = pd.DataFrame([{"name": placename,
-"population": place.population[0],
-"latitude": place.latitude,
-"longitude": place.longitude} for placename, place in engwal.places.items()])
-
-In [ ]:
-
-Copied!
-
 ```python
 EWdata[EWdata["name"].str.contains("London", case=False)]
 ```
-
-EWdata[EWdata["name"].str.contains("London", case=False)]
-
-In [ ]:
-
-Copied!
 
 ```python
 EWdata["cases"] = EWdata["name"].apply(lambda name: engwal.places[name].cases)
@@ -54116,31 +54032,9 @@ EWdata['births' ] = EWdata["name"].apply(lambda name: engwal.places[name].births
 EWdata["prop_zero"] = EWdata["cases"].apply(lambda x: np.mean(np.array(x) == 0))
 ```
 
-EWdata["cases"] = EWdata["name"].apply(lambda name: engwal.places[name].cases)
-EWdata['births' ] = EWdata["name"].apply(lambda name: engwal.places[name].births)
-EWdata["prop\_zero"] = EWdata["cases"].apply(lambda x: np.mean(np.array(x) == 0))
-
-In [ ]:
-
-Copied!
-
 ```python
 EWdata.loc[507]['births']/EWdata.loc[507]['population']
 ```
-
-EWdata.loc[507]['births']/EWdata.loc[507]['population']
-
-In [ ]:
-
-Copied!
-
-```python
-
-```
-
-In [ ]:
-
-Copied!
 
 ```python
 
@@ -54149,12 +54043,6 @@ Copied!
 ```python
 plt.plot(np.log10(EWdata['population']), EWdata['prop_zero'], 'o')
 ```
-
-plt.plot(np.log10(EWdata['population']), EWdata['prop\_zero'], 'o')
-
-In [ ]:
-
-Copied!
 
 ```python
 import re
@@ -54190,51 +54078,11 @@ for fname in range(100):
     results.append(df)
 ```
 
-import re
-output\_dir = os.path.join('..', 'outputs3')
-params = pd.read\_csv(os.path.join(output\_dir, "params.csv"))
-results = []
-for fname in range(100):
-with open(os.path.join(output\_dir, 'EWoutputs\_gravity\_'+str(fname)+'.pkl'), "rb") as f:
-x = pickle.load(f)
-# x.cases\_test: shape (days, 954)
-cases\_test = np.array(x.cases\_test)
-incidence = np.array(x.incidence)
-populations = np.array(x.populations[0 ,:])
-# Aggregate daily to weekly: sum every 7 days along axis 0
-num\_weeks = cases\_test.shape[0] // 7
-weekly\_cases = cases\_test[:num\_weeks\*7].reshape(num\_weeks, 7, 954).sum(axis=1)
-weekly\_incidence = incidence[:num\_weeks\*7].reshape(num\_weeks, 7, 954).sum(axis=1)
-# Create a DataFrame for this parameter set, matching EWdata's structure
-df = pd.DataFrame({
-"name": EWdata["name"],
-"population": populations,
-"cases": list(weekly\_cases.T), # each entry is a list of weekly cases for that place
-"incidence": list(weekly\_incidence.T) # each entry is a list of weekly cases for that place
-})
-df["k"] = params.iloc[fname]["k"]
-df["b"] = params.iloc[fname]["b"]
-df["c"] = params.iloc[fname]["c"]
-#df.set\_index(["k", "a", "c", "name"], inplace=True)
-results.append(df)
-
-In [ ]:
-
-Copied!
-
 ```python
 for df_result in results:
     df_result["prop_zero"] = df_result["incidence"].apply(lambda x: np.mean(np.array(x[1040:]) ==0 ))
     df_result["prop_low"] = df_result["incidence"].apply(lambda x: np.mean(np.array(x[1040:]) <=2 ))
 ```
-
-for df\_result in results:
-df\_result["prop\_zero"] = df\_result["incidence"].apply(lambda x: np.mean(np.array(x[1040:]) ==0 ))
-df\_result["prop\_low"] = df\_result["incidence"].apply(lambda x: np.mean(np.array(x[1040:]) <=2 ))
-
-In [ ]:
-
-Copied!
 
 ```python
 from scipy.optimize import curve_fit
@@ -54285,51 +54133,6 @@ for i, df_result in enumerate(results):
     sim_metrics.append(sim)
 ```
 
-from scipy.optimize import curve\_fit
-from mpl\_toolkits.mplot3d import Axes3D
-# 1. Define fitting functions for mean and variance
-def logistic(x, x0, k):
-# Logistic function bounded between 0 and 1, transitions from 1 to 0 as x increases
-return 1 / (1 + np.exp(k \* (x - x0)))
-def fit\_mean\_var(x, y):
-# Fit a logistic to the mean
-# Initial guess: midpoint at median(x), width=1
-p0 = [np.median(x), 1.0]
-bounds = ([-np.inf, 0.01], [np.inf, 10.0])
-popt\_mean, \_ = curve\_fit(logistic, x, y, p0=p0, bounds=bounds, maxfev=10000)
-return popt\_mean
-# 3. Define similarity metric (sum of squared differences of mean and variance fits)
-def similarity\_metric(mean\_data, mean\_sim):
-# Evaluate both curves on a common grid
-x\_grid = np.linspace(2.5, 6.5, 200)
-data\_curve = logistic(x\_grid, \*mean\_data)
-sim\_curve = logistic(x\_grid, \*mean\_sim)
-# Similarity: sum of squared differences between the curves
-mean\_diff = np.sum((sim\_curve - data\_curve) \*\* 2)
-return mean\_diff
-params = []
-sim\_metrics = []
-for i, df\_result in enumerate(results):
-# Plot observed and simulated data
-logpop\_obs = np.log10(EWdata['population'])
-prop\_zero\_obs = EWdata['prop\_zero']
-logpop\_sim = np.log10(df\_result['population'])
-prop\_zero\_sim = df\_result['prop\_zero']
-# Fit to observed
-popt\_obs = fit\_mean\_var(logpop\_obs, prop\_zero\_obs)
-popt\_sim = fit\_mean\_var(logpop\_sim, prop\_zero\_sim)
-# Similarity metric
-sim = similarity\_metric(popt\_obs, popt\_sim)
-k = df\_result['k'].iloc[0]
-a = df\_result['b'].iloc[0]
-c = df\_result['c'].iloc[0]
-params.append((k, a, c))
-sim\_metrics.append(sim)
-
-In [ ]:
-
-Copied!
-
 ```python
 # Create a DataFrame with k, b, c, and similarity score, then sort by similarity
 params_df = pd.DataFrame(params, columns=['k', 'b', 'c'])
@@ -54378,38 +54181,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-fig, axes = plt.subplots(6, 2, figsize=(14, 18))
-axes = axes.flatten()
-for idx in range(12):
-# Get the parameter set with the idx-th lowest similarity
-k\_best, b\_best, c\_best = ranked\_params.loc[idx, ['k', 'b', 'c']]
-sim\_score = ranked\_params.loc[idx, 'similarity']
-# Find the corresponding result DataFrame
-for df in results:
-if np.isclose(df['k'].iloc[0], k\_best) and np.isclose(df['b'].iloc[0], b\_best) and np.isclose(df['c'].iloc[0], c\_best):
-df\_best = df
-break
-logpop\_sim = np.log10(df\_best['population'])
-prop\_zero\_sim = df\_best['prop\_zero']
-# Fit logistic to simulation
-popt\_sim = fit\_mean\_var(logpop\_sim, prop\_zero\_sim)
-# Fit logistic to observed (reuse from above)
-popt\_obs = fit\_mean\_var(np.log10(EWdata['population']), EWdata['prop\_zero'])
-xfit = np.linspace(2.8, 6.4, 200)
-axes[idx].plot(np.log10(EWdata['population']), EWdata['prop\_zero'], 'o', label='Observed', alpha=0.6)
-axes[idx].plot(logpop\_sim, prop\_zero\_sim, 'o', label='Simulated', alpha=0.6)
-axes[idx].plot(xfit, logistic(xfit, \*popt\_obs), '-', label='Obs fit', color='C0')
-axes[idx].plot(xfit, logistic(xfit, \*popt\_sim), '-', label='Sim fit', color='C1')
-axes[idx].set\_title(f"k={k\_best:.1e}, b={b\_best:.2f}, c={c\_best:.2f}, similarity={sim\_score:.3f}")
-axes[idx].set\_xlabel("log10(Population)")
-axes[idx].set\_ylabel("Proportion zero")
-axes[idx].legend()
-plt.tight\_layout()
-plt.show()
-
-In [ ]:
-
-Copied!
+_[Figure output omitted: Figure size 1400x1800 with 12 Axes]_
 
 ```python
 # Find the top 10 best simulations (lowest similarity)
@@ -54458,49 +54230,6 @@ plt.tight_layout()
 plt.show()
 ```
 
-# Find the top 10 best simulations (lowest similarity)
-top10 = ranked\_params.iloc[:10]
-# Collect the corresponding result DataFrames
-df\_top10 = []
-for idx, row in top10.iterrows():
-k\_best, b\_best, c\_best = row[['k', 'b', 'c']]
-for df in results:
-if np.isclose(df['k'].iloc[0], k\_best) and np.isclose(df['b'].iloc[0], b\_best) and np.isclose(df['c'].iloc[0], c\_best):
-df\_top10.append(df)
-break
-# Stack prop\_zero and population for averaging
-populations = np.stack([np.log10(df['population'].values) for df in df\_top10])
-prop\_zeros = np.stack([df['prop\_zero'].values for df in df\_top10])
-# Compute mean and std across the top 10
-logpop\_sim\_mean = populations.mean(axis=0)
-prop\_zero\_sim\_mean = prop\_zeros.mean(axis=0)
-prop\_zero\_sim\_std = prop\_zeros.std(axis=0)
-logpop\_obs = np.log10(EWdata['population'])
-prop\_zero\_obs = EWdata['prop\_zero']
-#logpop\_sim = np.log10(df\_best['population'])
-#prop\_zero\_sim = df\_best['prop\_zero']
-plt.figure(figsize=(9, 6), dpi=200)
-# Use colorblind-friendly colors (e.g., from Color Universal Design palette)
-# Blue: #0072B2, Orange: #E69F00
-plt.scatter(logpop\_obs, prop\_zero\_obs, s=40, color='#0072B2', label='Observed', alpha=0.8, edgecolor='k', linewidth=0.7)
-plt.scatter(logpop\_sim\_mean, prop\_zero\_sim\_mean, s=40, color='#E69F00', label='Simulated', alpha=0.8, marker='s', edgecolor='k', linewidth=0.7)
-plt.xlabel("City population", fontsize=18)
-plt.ylabel("Proportion of weeks \n with no reported cases", fontsize=18)
-plt.title("England + Wales 954 city dataset \n Measles fadeout and reinvasion dynamics, 1944-1964", fontsize=20)
-plt.legend(fontsize=16)
-# Set custom x-ticks and labels for log10 scale
-xticks = [3, 4, 5, 6]
-xticklabels = [r"$10^{%g}$" % x for x in xticks]
-plt.xticks(xticks, xticklabels, fontsize=15)
-plt.xticks(fontsize=15)
-plt.yticks(fontsize=15)
-plt.tight\_layout()
-plt.show()
-
-In [ ]:
-
-Copied!
-
 ```python
 import geopandas as gpd
 
@@ -54539,60 +54268,15 @@ ax.set_title('Cities in England & Wales\nMarker size ~ log10(population)')
 #     print(f"Could not plot borders: {e}")
 ```
 
-import geopandas as gpd
-# Plot spatial distribution of cities with marker size proportional to log(population)
-import matplotlib.pyplot as plt
-fig, ax = plt.subplots(figsize=(8, 10))
-# Scatter plot: marker size proportional to log(population)
-sizes = 0.5\*np.sqrt(EWdata['population']) # adjust scaling as needed
-sc = ax.scatter(EWdata['longitude'], EWdata['latitude'], s=sizes, alpha=0.8, c='C0', edgecolor='k', linewidth=1.0)
-ax.set\_xlabel('Longitude')
-ax.set\_ylabel('Latitude')
-ax.set\_title('Cities in England & Wales\nMarker size ~ log10(population)')
-# # Optional: Add England & Wales borders using geopandas if available
-# try:
-# # Plot England & Wales borders from local shapefile
-# shapefile\_path = os.path.join('..', 'ne\_110m\_admin\_0\_map\_units', 'ne\_110m\_admin\_0\_map\_units.shp')
-# borders = gpd.read\_file(shapefile\_path)
-# # Filter for United Kingdom, then further for England and Wales if possible
-# uk = borders[borders['SOVEREIGNT'] == 'United Kingdom']
-# # If there are subregions, filter for England and Wales
-# if 'NAME' in uk.columns:
-# england\_wales = uk[uk['NAME'].isin(['England', 'Wales'])]
-# if not england\_wales.empty:
-# england\_wales.boundary.plot(ax=ax, color='k', linewidth=1)
-# else:
-# uk.boundary.plot(ax=ax, color='k', linewidth=1)
-# else:
-# uk.boundary.plot(ax=ax, color='k', linewidth=1)
-# except ImportError:
-# print("geopandas not installed, skipping borders.")
-# except Exception as e:
-# print(f"Could not plot borders: {e}")
-
-In [ ]:
-
-Copied!
+_[Figure output omitted: Figure size 800x1000 with 1 Axes]_
 
 ```python
 np.max(sizes)
 ```
 
-np.max(sizes)
-
-In [ ]:
-
-Copied!
-
 ```python
 borders
 ```
-
-borders
-
-In [ ]:
-
-Copied!
 
 ```python
 #wavelet phase analysis
@@ -54642,49 +54326,6 @@ def calc_Ws(cases):
     return cwt, frequencies
 ```
 
-#wavelet phase analysis
-import pywt
-def pad\_data(x):
-"""
-Pad data to the next power of 2
-"""
-nx = len(x) # number of samples
-nx2 = (2\*\*np.ceil(np.log(nx)/np.log(2))).astype(int) # next power of 2
-x2 = np.zeros(nx2, dtype=x.dtype) # pad to next power of 2
-offset = (nx2-nx)//2 # offset
-x2[offset:(offset+nx)] = x # copy
-return x2
-def log\_transform(x, debug=1):
-"""
-Log transform for case data
-"""
-# add one and take log
-x = np.log(x+1)
-# set mean=0 and std=1
-m = np.mean(x)
-s = np.std(x)
-x = (x - m)/s
-return x
-def calc\_Ws(cases):
-# transform case data
-log\_cases = pad\_data(log\_transform(cases))
-# setup and execute wavelet transform
-# https://pywavelets.readthedocs.io/en/latest/ref/cwt.html#morlet-wavelet
-wavelet = pywt.ContinuousWavelet('cmor2-1')
-dt = 1 # 2 weeks
-widths = np.logspace(np.log10(1), np.log10(7\*52), int(7\*52))
-[cwt, frequencies] = pywt.cwt(log\_cases, widths, wavelet, dt)
-# Number of time steps in padded time series
-nt = len(cases)
-# trim matrix
-offset = (cwt.shape[1] - nt) // 2
-cwt = cwt[:, offset:offset + nt]
-return cwt, frequencies
-
-In [ ]:
-
-Copied!
-
 ```python
 # Get the cases for London from EWdata
 london_idx = EWdata[EWdata["name"].str.contains("London", case=False)].index[0]
@@ -54715,36 +54356,6 @@ plt.title("Phase difference of London wavelet transform")
 plt.show()
 ```
 
-# Get the cases for London from EWdata
-london\_idx = EWdata[EWdata["name"].str.contains("London", case=False)].index[0]
-london\_cases = EWdata[EWdata["name"].str.contains("London", case=False)]["cases"].iloc[0]
-ref\_cwt, frequencies = calc\_Ws(np.array(london\_cases.flatten()))
-distances\_from\_london = distances[london\_idx, :]
-x = np.zeros(len(EWdata))
-y = np.zeros(len(EWdata))
-y2 = np.zeros(len(EWdata))
-for i, row in EWdata.iterrows():
-if distances\_from\_london[i] > 30:
-continue
-cwt, frequencies = calc\_Ws(row["cases"].flatten())
-diff = ref\_cwt\*np.conj(cwt)
-ind = np.where(np.logical\_and(frequencies < 1/(1.5 \* 52), frequencies > 1 / (3 \* 52)))
-diff1 = diff[ind[0], :]
-x[i] = distances\_from\_london[i]
-y[i] = np.angle(np.mean(diff1))
-ind2 = np.where(np.logical\_and(frequencies < 1/(0.75 \* 52), frequencies > 1 / (1.25 \* 52)))
-diff2 = diff[ind2[0], :]
-y2[i] = np.angle(np.mean(diff2))
-plt.plot(x, y, 'o')
-plt.xlabel("Distance from London")
-plt.ylabel("Phase difference")
-plt.title("Phase difference of London wavelet transform")
-plt.show()
-
-In [ ]:
-
-Copied!
-
 ```python
 plt.plot(x, -y*180/np.pi, 'o')
 plt.xlim(5, 30)
@@ -54755,27 +54366,9 @@ plt.title("Phase difference of London wavelet transform")
 plt.show()
 ```
 
-plt.plot(x, -y\*180/np.pi, 'o')
-plt.xlim(5, 30)
-plt.ylim(-90, 0)
-plt.xlabel("Distance from London")
-plt.ylabel("Phase difference")
-plt.title("Phase difference of London wavelet transform")
-plt.show()
-
-In [ ]:
-
-Copied!
-
 ```python
 len(results)
 ```
-
-len(results)
-
-In [ ]:
-
-Copied!
 
 ```python
 # Get the cases for London from EWdata
@@ -54812,64 +54405,15 @@ for sim_idx, df_sim in enumerate(results):
     })
 ```
 
-# Get the cases for London from EWdata
-# For each simulation in results, compute phase difference arrays y\_sim and y2\_sim
-phase\_diff\_results = []
-london\_idx = EWdata[EWdata["name"].str.contains("London", case=False)].index[0]
-distances\_from\_london = distances[london\_idx, :]
-for sim\_idx, df\_sim in enumerate(results):
-# Get London cases for this simulation
-london\_cases\_sim = df\_sim[df\_sim["name"].str.contains("London", case=False)]["cases"].iloc[0]
-ref\_cwt\_sim, frequencies\_sim = calc\_Ws(np.array(london\_cases\_sim[520:]).flatten())
-x\_sim = np.zeros(len(df\_sim))
-y\_sim = np.zeros(len(df\_sim))
-y2\_sim = np.zeros(len(df\_sim))
-for i, row in df\_sim.iterrows():
-if distances\_from\_london[i] > 30:
-continue
-cwt\_sim, frequencies\_sim = calc\_Ws(np.array(row["cases"][520:]).flatten())
-diff\_sim = ref\_cwt\_sim \* np.conj(cwt\_sim)
-ind = np.where(np.logical\_and(frequencies\_sim < 1/(1.5 \* 52), frequencies\_sim > 1 / (3 \* 52)))
-diff1\_sim = diff\_sim[ind[0], :]
-x\_sim[i] = distances\_from\_london[i]
-y\_sim[i] = np.angle(np.mean(diff1\_sim))
-ind2 = np.where(np.logical\_and(frequencies\_sim < 1/(0.75 \* 52), frequencies\_sim > 1 / (1.25 \* 52)))
-diff2\_sim = diff\_sim[ind2[0], :]
-y2\_sim[i] = np.angle(np.mean(diff2\_sim))
-phase\_diff\_results.append({
-"sim\_idx": sim\_idx,
-"x": x\_sim,
-"y": y\_sim,
-"y2": y2\_sim
-})
-
-In [ ]:
-
-Copied!
-
 ```python
 with open(os.path.join(output_dir, "phase_diff_results2.pkl"), "wb") as f:
     pickle.dump(phase_diff_results, f)
 ```
 
-with open(os.path.join(output\_dir, "phase\_diff\_results2.pkl"), "wb") as f:
-pickle.dump(phase\_diff\_results, f)
-
-In [ ]:
-
-Copied!
-
 ```python
 with open(os.path.join(output_dir, "phase_diff_results2.pkl"), "rb") as f:
     phase_diff_results = pickle.load(f)
 ```
-
-with open(os.path.join(output\_dir, "phase\_diff\_results2.pkl"), "rb") as f:
-phase\_diff\_results = pickle.load(f)
-
-In [ ]:
-
-Copied!
 
 ```python
 params_df
@@ -54901,30 +54445,7 @@ for ind in range(100):
     plt.show()
 ```
 
-for ind in range(100):
-fig, axs = plt.subplots(1, 2, figsize=(12, 5))
-# Left plot: Phase difference
-axs[0].plot(x, -y\*180/np.pi, 'o', label='Observed')
-axs[0].plot(phase\_diff\_results[14]["x"], -phase\_diff\_results[ind]["y"]\*180/np.pi, 'o', label='Simulated')
-axs[0].set\_xlim(5, 30)
-axs[0].set\_ylim(-90, 90)
-axs[0].set\_xlabel("Distance from London")
-axs[0].set\_ylabel("Phase difference")
-axs[0].set\_title("Phase difference of London wavelet transform")
-axs[0].legend()
-# Right plot: Proportion zero vs log10(population)
-axs[1].plot(np.log10(EWdata['population']), EWdata['prop\_zero'], 'o', label='Observed', alpha=0.6)
-axs[1].plot(np.log10(results[10]['population']), results[ind]["prop\_low"], '.', label='Simulated')
-axs[1].set\_xlabel("log10(Population)")
-axs[1].set\_ylabel("Proportion zero")
-axs[1].set\_title("Proportion zero vs log10(Population)")
-axs[1].legend()
-plt.tight\_layout()
-plt.show()
-
-In [ ]:
-
-Copied!
+_[Figure output omitted: Figure size 1200x500 with 2 Axes]_
 
 ```python
 from scipy.spatial.distance import euclidean
@@ -54993,67 +54514,6 @@ plt.grid(True, linestyle='--', alpha=0.3)
 plt.show()
 ```
 
-from scipy.spatial.distance import euclidean
-# 1. Compute similarity between observed and each simulation's phase difference curve
-# We'll use the y (phase difference) vs x (distance) arrays
-# Only consider cities within 5-30 km (as in previous plots)
-mask = (x >= 5) & (x <= 30)
-x\_obs = x[mask]
-y\_obs = y[mask]
-sim\_scores = []
-for sim in phase\_diff\_results:
-x\_sim = sim["x"]
-y\_sim = sim["y"]
-# Interpolate simulation phase difference to observed x values for fair comparison
-mask\_sim = (x\_sim >= 5) & (x\_sim <= 30)
-if np.sum(mask\_sim) < 5: # skip if not enough points
-sim\_scores.append(np.inf)
-continue
-# Interpolate simulation y to observed x points
-try:
-y\_sim\_interp = np.interp(x\_obs, x\_sim[mask\_sim], y\_sim[mask\_sim])
-score = np.sum((y\_obs - y\_sim\_interp) \*\* 2)
-except Exception:
-score = np.inf
-sim\_scores.append(score)
-# 2. Get indices of the 10 best simulations (lowest scores)
-top10\_idx = np.argsort(sim\_scores)[:10]
-# 3. Plot
-plt.figure(figsize=(8, 6), dpi=300)
-plt.plot(x\_obs, -y\_obs\*180/np.pi, 'o', color='#0072B2', label='Observed', linewidth=2, markersize=6)
-# Color palette for simulations
-import matplotlib.cm as cm
-colors = cm.viridis(np.linspace(0, 1, 10))
-# Average the top 10 simulations' phase difference curves (interpolated to observed x points)
-y\_sims\_interp = []
-for idx in top10\_idx:
-sim = phase\_diff\_results[idx]
-x\_sim = sim["x"]
-y\_sim = sim["y"]
-mask\_sim = (x\_sim >= 5) & (x\_sim <= 30)
-if np.sum(mask\_sim) < 5:
-continue
-y\_interp = np.interp(x\_obs, x\_sim[mask\_sim], y\_sim[mask\_sim])
-y\_sims\_interp.append(y\_interp)
-y\_sims\_interp = np.array(y\_sims\_interp)
-y\_sim\_mean = np.mean(y\_sims\_interp, axis=0)
-y\_sim\_std = np.std(y\_sims\_interp, axis=0)
-#plt.plot(x\_obs, -y\_sim\_mean\*180/np.pi, 'o', color='#E69F00', linewidth=2.5, label='Simulated (mean)')
-plt.errorbar(x\_obs, -y\_sim\_mean\*180/np.pi, yerr=y\_sim\_std\*180/np.pi, marker='s', fmt='none', ecolor='#E69F00', capsize=3, label='Simulated (±1 std)')
-plt.xlim(5, 30)
-plt.ylim(-90, 20)
-plt.xlabel("Distance from London (km)", fontsize=14)
-plt.ylabel("Phase difference (degrees)", fontsize=14)
-plt.title("Top 10 Simulations: Phase difference vs. Distance", fontsize=16)
-plt.legend(fontsize=10, loc='lower left', ncol=2, frameon=True)
-plt.tight\_layout()
-plt.grid(True, linestyle='--', alpha=0.3)
-plt.show()
-
-In [ ]:
-
-Copied!
-
 ```python
 # Compute the total cases across all towns for each simulation in results
 total_cases_per_sim = []
@@ -55066,20 +54526,6 @@ for df in results:
     total_cases = cases_matrix.sum(axis=0)
     total_cases_per_sim.append(total_cases)
 ```
-
-# Compute the total cases across all towns for each simulation in results
-total\_cases\_per\_sim = []
-for df in results:
-# Each row's "cases" is a list/array of weekly cases for that town
-# Stack all towns' cases into a 2D array: shape (num\_towns, num\_weeks)
-cases\_matrix = np.stack(df["incidence"].values)
-# Sum across towns (axis=0) to get total cases per week
-total\_cases = cases\_matrix.sum(axis=0)
-total\_cases\_per\_sim.append(total\_cases)
-
-In [ ]:
-
-Copied!
 
 ```python
 plt.plot(total_cases_per_sim[39], label='Sim 1')
@@ -56881,7 +56327,7 @@ print(f"LASER Generic version: {laser_generic_version}")
 ```
 
 ```
-LASER version: 1.0.4
+LASER version: 1.0.2
 LASER Generic version: 1.1.0
 ```
 
@@ -62629,7 +62075,7 @@ print(f"LASER Generic version: {laser_generic_version}")
 ```
 
 ```
-LASER version: 1.0.4
+LASER version: 1.0.2
 LASER Generic version: 1.1.0
 ```
 
@@ -67099,7 +66545,7 @@ print(f"laser-generic version: {laser.generic.__version__}")
 ```
 
 ```
-laser-core version: 1.0.4
+laser-core version: 1.0.2
 laser-generic version: 1.1.0
 ```
 
@@ -67302,9 +66748,9 @@ with_ri = run_with_ri(coverage_constant)
 _[Figure output omitted: Figure size 600x450 with 2 Axes]_
 
 ```
-Final Susceptible:    29,152
-Final Recovered:     178,159
-Cumulative Infected:   5,966
+Final Susceptible:    29,476
+Final Recovered:     177,745
+Cumulative Infected:   5,353
 ```
 
 Note that although the shape of the outbreak resembles the shape without RI, the cumulative infected is much lower.
@@ -70717,10 +70163,7 @@ safety_factor (float): Safety factor to account for variability in population gr
 Returns:
 
 ```python
-np.ndarray: 1D ``uint32`` array of length ``nnodes`` representing the estimated required
-capacity (number of agents) at each node. Per-node estimates that exceed the maximum
-representable ``uint32`` value (``2**32 - 1``) are clamped to that maximum before being
-cast, so the returned array is always safe to cast or sum without overflow.
+np.ndarray: 1D array of length nnodes representing the estimated required capacity (number of agents) at each node.
 ```
 
 ### `laser.core.utils.grid(M=5, N=5, node_size_degs=0.08983, population_fn=None, origin_x=0, origin_y=0, states=None)`
@@ -74207,157 +73650,9 @@ Thanks for your feedback! Help us improve this page by using our [feedback form]
 
 # Changelog
 
-All notable changes to this project are documented here.
+## 0.0.0 (2024-11-19)
 
-## [1.1.0] - 2026-03-24
-
-Fixed divide-by-zero error on empty population nodes and improved internal code quality.
-
-### Bug Fixes
-
-* Fixed divide-by-zero error that occurred when processing nodes with zero population.
-
-### Internal
-
-* Added tests to demonstrate and validate correct behavior with zero-population nodes.
-* Updated tests to correctly import from utils and age\_at\_infection modules.
-* Localized and cleaned up usage of np.maximum() for improved code clarity.
-* Resolved linter warnings across the codebase.
-
-## [1.0.1] - 2026-02-26
-
-Maintenance release with expanded Python version support, dependency relaxation, and documentation improvements.
-
-### Features
-
-* Added support for Python 3.14 following Numba compatibility.
-* Added Python 3.13 builds to the CI/CD pipeline.
-
-### Bug Fixes
-
-* Fixed magic number usage; standardized terminology to 'people' instead of 'population' throughout the codebase.
-* Fixed pyproject.toml configuration for compatibility with released laser-core 1.0.1.
-
-### Improvements
-
-* Relaxed laser-core dependency constraint to allow any compatible 1.x release (previously pinned to 1.0.x).
-* Suppressed non-critical matplotlib/pyparsing deprecation warnings in Python 3.9 test runs.
-* Removed macOS x86 builds from CI/CD due to llvmlite installation incompatibility on GitHub runners.
-
-### Documentation
-
-* Added automatic installation of docs/requirements during documentation builds.
-* Disabled automatic execution of Jupyter notebooks during doc builds to improve build times.
-* Fixed formatting for images and equations in notebooks.
-* Updated README with corrected GitHub Actions badge and other improvements.
-
-## [1.0.0] - 2025-12-17
-
-First stable release of the package, promoting from 0.1.0 to 1.0.0 with streamlined build and release infrastructure.
-
-### Internal
-
-* Simplified CI/CD pipeline to single-platform build, reflecting pure Python package requirements.
-* Updated bump-my-version configuration to manage version numbers independently of setup.py.
-* Prepared package for publication to PyPI.
-
-## [0.1.0] - 2025-12-17
-
-Initial public release of laser-generic v0.1.0, introducing a full suite of modular epidemiological components, comprehensive documentation, and a robust test suite.
-
-### Features
-
-* Added modular epidemiological model components: SI, SIR, SIRS, SEIR, SEIRS, and SIR with carrier state (SIRs).
-* Added TransmissionSIx component with spatial and temporal seasonality support.
-* Added BirthsByCBR component for birth modeling using crude birth rates.
-* Added MortalityByCDR component for mortality modeling using crude death rates.
-* Added MortalityByEstimator component for estimator-based mortality modeling.
-* Added ConstantPopVitalDynamics component for constant-population vital dynamics.
-* Added RoutineImmunizationEx component for routine immunization with extended configuration.
-* Added campaign immunization and routine immunization classes.
-* Added ValuesMap utility class with indexing support, scalar initialization, and time-series replication across multiple years.
-* Added get\_default\_params() utility function for retrieving default simulation parameters.
-* Added component-level validation flags and validation logic to model components.
-* Added support for specifying which node states contribute to total simulation population in Model.
-* Added Model propagation of current state counts on each tick to reduce ordering dependencies between components.
-* Added temporal and spatial seasonality support with accompanying tests and notebooks.
-* Added England and Wales measles dataset to the repository.
-* Added flexible infection importation functions with start-time parameter support.
-* Made contextily (base map provider) an optional dependency.
-* Added script to convert Jupyter notebooks to Python files.
-* Added support for JENNER-GPT description and capabilities in documentation.
-
-### Breaking Changes
-
-* Refactored package namespace from laser\_generic to laser.generic across all source code, tests, and notebooks.
-* Moved State from laser.generic.shared to laser.generic top-level namespace.
-* Renamed nsteps to nticks in ValuesMap for consistency.
-* Swapped nnodes and nticks argument order in ValuesMap.from\_scalar() to match array indexing convention ([tick, node]).
-* Removed VitalDynamicsNNN components in favor of dedicated births and mortality components.
-* Removed grid() and estimate\_capacity() in favor of laser.core implementations.
-* Removed cache=True from Numba-compiled functions that accept function arguments.
-* Renamed TransmissionSIX to TransmissionSIx to correctly reflect that X is not a model state.
-* Changed flow accounting to use newly\_xxx naming convention for all flow properties.
-* Promoted laser.generic.models to the laser.generic top-level namespace.
-* Updated laser.core dependency to 1.0.0.
-* Moved new utility functions from newutils.py into utils.py; removed newutils.py.
-
-### Bug Fixes
-
-* Fixed alignment issue between contagion vector and network matrix in transmission step.
-* Fixed initialization bug for infectious timers when using random-access initializer.
-* Fixed itimer type to uint16 by default to prevent integer overflow.
-* Fixed census functions to be called at the beginning of each tick, resolving vector alignment issues with S, I, R outputs.
-* Fixed uint32/64 casting issues in census components for Python 3.11 and 3.12 compatibility.
-* Fixed ri\_exploration notebook bug.
-* Fixed chi-squared test inputs in statistical tests.
-* Fixed exception handling when laser.core raises an error while adding newborns.
-* Fixed link to 'Create and run a simulation' section in documentation.
-* Fixed broken links in CONTRIBUTING.md and other documentation pages.
-* Fixed bulleted list formatting in CONTRIBUTING.md.
-* Fixed Google Analytics tracking key name in mkdocs.yml.
-* Corrected SortedQueue typo in README.
-
-### Documentation
-
-* Migrated documentation from Sphinx to MkDocs with Material theme.
-* Added combined documentation build covering both laser-core and laser-generic.
-* Added automated API reference generation using gen-files and literate-nav MkDocs plugins.
-* Added architecture document describing system design and component model.
-* Added guidelines for contributing and a code of conduct.
-* Added comprehensive docstrings to all epidemiological component classes covering responsibilities, inputs, outputs, validation, step behavior, and usage examples.
-* Added tutorial notebooks for seasonality, vital dynamics, routine immunization, and mortality.
-
-### Testing
-
-* Added comprehensive unit tests for SI, SIR, SIRS, SEIR, and SEIRS model components.
-* Added tests for BirthsByCBR, MortalityByCDR, MortalityByEstimator, and RoutineImmunizationEx components.
-* Added tests for ValuesMap, sample\_dobs(), sample\_dods(), and other utility functions.
-* Added spatial and temporal seasonality tests.
-* Added component validation tests.
-* Added Kermack-McKendrick fitting tests for SIR model.
-* Added beta sweep tests fitting simulated case traces against input parameters.
-* Added BirthByCBR test verifying dobs tracking when track=True.
-* Switched mortality test statistical method from KS to chi-squared.
-* Loosened mortality test bounds from 1% to 3% to reduce flakiness.
-* Added Python 3.14 to tox.ini test matrix.
-* Updated macOS runner in GitHub Actions to use an x86-equipped machine.
-* Marked known-failing model tests with xfail decorators.
-
-### Internal
-
-* Reorganized package source layout from src/laser\_generic/ to src/laser/generic/ for proper namespace packaging.
-* Switched to explicit imports throughout the codebase.
-* Consolidated Numba-compiled update functions and made parallel accumulation functions thread-safe.
-* Moved notebook data files into a dedicated data/ directory.
-* Updated laser-core dependency through versions up to 1.0.0.
-* Added numpy as an explicit direct dependency.
-* Added Python 3.13 support note; Numba not yet supported on 3.13 so documentation builds use Python 3.12.
-* Configured ruff for linting; excluded in-development notebooks from lint checks.
-* Added prefer 'prng\_seed' key in Model while maintaining backward compatibility with 'prngseed' and 'seed'.
-* Made code of conduct link in CONTRIBUTING.md absolute for compatibility in both repository root and documentation contexts.
-* Added mermaid.js and additional MkDocs extensions to docs/requirements.txt.
-* Ensured all text files end with a newline per POSIX standard.
+* First release on PyPI.
 
 Was this page helpful?
 
