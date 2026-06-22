@@ -168,19 +168,65 @@ laser-mcp/
 
 ## Updating the Measles Vectorstore
 
-When laser-measles documentation changes, rebuild the artifact and re-ingest:
+When laser-measles documentation changes, rebuild the artifact and re-deploy:
 
 ```bash
 # In laser-measles repo:
-make docs-jenner
+make docs-jenner                  # produces dist/combined_mkdocs.md
 
 # Back in laser-mcp:
 make ingest-measles COMBINED_MD=../laser-measles/dist/combined_mkdocs.md
-make run-measles
+make build-measles                # bakes the new vectorstore into the image
+make run-measles                  # recreates the container with the new image
 ```
 
-The `run-*` targets rebuild the Docker images, so the updated vectorstore is
-picked up automatically.
+`vectorstore_measles/` is `COPY`'d into the image at build time (see
+`Dockerfile.measles`), so `build-measles` is required after every re-ingest.
+`run-measles` recreates the container if the image changed.
+
+## Running the test suite
+
+The measles prompt suite (`tests/prompt_test_suite_measles/`, 20 prompts) hits
+the MCP server and **executes** each generated Python snippet to verify it
+actually runs against an installed `laser-measles`. That means the test
+*runner* needs a Python with `laser-measles` installed — separate from the
+laser-mcp `./venv`, which only has *server* deps (FastAPI, FAISS, OpenAI,
+mcp-jupyter, …) and intentionally omits the modeling code.
+
+The Makefile manages a dedicated test venv at `/tmp/laser-measles-test-venv/`.
+First call builds it; later calls reuse it.
+
+```bash
+make test-measles                              # full suite, default LABEL
+make test-measles LABEL=jenner-fix-docstrings  # tag the results folder
+make test-measles PROMPTS=p11,p16              # run a subset
+make test-measles SERVER=<url>                 # point at a deployed tier
+```
+
+Results land under `tests/prompt_test_suite_measles/output/parallel_<timestamp>/`
+with per-prompt `.py` + `.out` files and an `iterative_summary.json`.
+
+**After a new `laser-measles` release on PyPI**, force a fresh venv before
+re-running so the runner picks up the new package:
+
+```bash
+make test-venv-refresh
+make test-measles LABEL=measles-vX.Y.Z
+```
+
+To pin the runner to a specific `laser-measles` version (e.g. to reproduce a
+past run against the docs build it was originally tested against):
+
+```bash
+make test-venv-refresh LASER_MEASLES_VERSION=0.13.3
+```
+
+To bypass the managed venv entirely (custom interpreter, editable install,
+conda env, …) — pass `PYTHON=` on any `test-*` target:
+
+```bash
+make test-measles PYTHON=/path/to/your/python
+```
 
 ## How the Measles RAG Pipeline Works
 
