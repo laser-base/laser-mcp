@@ -75,14 +75,15 @@ case "$SUITE" in
     SUITE_TOTAL=20
     ;;
   generic)
-    # Smoke-first suite (6 prompts): smoke gate on p01-p03, full phase p04-p06.
+    # Reordered by category (sanity -> dynamics -> feature -> behavioral -> repro ->
+    # extensibility -> integration); smoke set spans one prompt per category.
     SERVER="${SERVER:-http://localhost:9767/mcp}"
     SUITE_DIR="prompt_test_suite_generic"
-    SMOKE_PROMPTS="p01,p02,p03"
-    FULL_PROMPTS="p04,p05,p06"
-    PASS_THRESHOLD=6
-    SMOKE_DEFAULT=2
-    SUITE_TOTAL=6
+    SMOKE_PROMPTS="p01,p04,p08,p12,p16,p19"
+    FULL_PROMPTS="p02,p03,p05,p06,p07,p09,p10,p11,p13,p14,p15,p17,p18,p20"
+    PASS_THRESHOLD=18
+    SMOKE_DEFAULT=5
+    SUITE_TOTAL=20
     ;;
   *)
     echo "Unknown suite: $SUITE (expected 'measles', 'core', or 'generic')" >&2
