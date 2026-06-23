@@ -1,0 +1,1 @@
+Using laser-generic, build a single-patch SIR model that includes vital dynamics (births and deaths). Start with a population of 100,000 agents and run for 365 days. Print the initial total population as `Initial population: <n>` and the final total population as `Final population: <n>`.

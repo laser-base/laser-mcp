@@ -1,17 +1,25 @@
-"""p04: reproducibility — two same-seed runs produce identical peak infectious."""
+# category: functional-dynamics
+"""p04: single-patch SEIR — final S/E/I/R parse; counts valid; epidemic progressed (R>0)."""
+import re
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, find_first_number, strip_progress_bars, ok, fail
+from _helpers import load_stdout, strip_progress_bars, ok, fail
 
 stdout = strip_progress_bars(load_stdout(sys.argv[1]))
 
-run1 = find_first_number(stdout, r"run\s*1\s*peak")
-run2 = find_first_number(stdout, r"run\s*2\s*peak")
+# Match the one-line "Final S: <n> E: <n> I: <n> R: <n>" format (commas allowed).
+m = re.search(
+    r"S:\s*([\d,]+).*?E:\s*([\d,]+).*?I:\s*([\d,]+).*?R:\s*([\d,]+)",
+    stdout, re.IGNORECASE | re.DOTALL,
+)
+if not m:
+    fail("could not parse 'Final S: <n> E: <n> I: <n> R: <n>' from output")
 
-if run1 is None or run2 is None:
-    fail(f"could not parse both peaks (Run 1 peak={run1}, Run 2 peak={run2})")
-if run1 <= 0 or run2 <= 0:
-    fail(f"peak <= 0 (run1={run1}, run2={run2}); outbreak should occur")
-if run1 != run2:
-    fail(f"runs differ: Run 1 peak={run1} vs Run 2 peak={run2} — same seed must be reproducible")
+S, E, I, R = (int(g.replace(",", "")) for g in m.groups())
+if min(S, E, I, R) < 0:
+    fail(f"negative compartment count: S={S} E={E} I={I} R={R}")
+if S + E + I + R <= 0:
+    fail(f"all compartments zero: S={S} E={E} I={I} R={R}")
+if R <= 0:
+    fail(f"final recovered R={R}, expected > 0 (SEIR epidemic should progress to recovery)")
 
-ok(f"reproducible: both runs peak = {int(run1)}")
+ok(f"final S={S} E={E} I={I} R={R}")

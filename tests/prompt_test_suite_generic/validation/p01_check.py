@@ -1,3 +1,4 @@
+# category: sanity
 """p01: single-patch SIR — peak infectious in (0, pop) and final recovered > 0."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
 from _helpers import load_stdout, find_first_number, strip_progress_bars, ok, fail
