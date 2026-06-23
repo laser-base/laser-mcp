@@ -1,24 +1,22 @@
-"""p03: single-patch SEIR — final S/E/I/R parse; counts valid; epidemic progressed (R>0)."""
-import re
+# category: functional-dynamics
+"""p03: single-patch SIS — endemic, so infection persists (final infectious > 0)."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from _helpers import load_stdout, strip_progress_bars, ok, fail
+from _helpers import load_stdout, find_first_number, strip_progress_bars, ok, fail
 
+POP = 100_000
 stdout = strip_progress_bars(load_stdout(sys.argv[1]))
 
-# Match the one-line "Final S: <n> E: <n> I: <n> R: <n>" format (commas allowed).
-m = re.search(
-    r"S:\s*([\d,]+).*?E:\s*([\d,]+).*?I:\s*([\d,]+).*?R:\s*([\d,]+)",
-    stdout, re.IGNORECASE | re.DOTALL,
-)
-if not m:
-    fail("could not parse 'Final S: <n> E: <n> I: <n> R: <n>' from output")
+peak = find_first_number(stdout, r"peak\s+infectious")
+final = find_first_number(stdout, r"final\s+infectious")
 
-S, E, I, R = (int(g.replace(",", "")) for g in m.groups())
-if min(S, E, I, R) < 0:
-    fail(f"negative compartment count: S={S} E={E} I={I} R={R}")
-if S + E + I + R <= 0:
-    fail(f"all compartments zero: S={S} E={E} I={I} R={R}")
-if R <= 0:
-    fail(f"final recovered R={R}, expected > 0 (SEIR epidemic should progress to recovery)")
+if peak is None:
+    fail("no 'Peak infectious' value found in output")
+if final is None:
+    fail("no 'Final infectious' value found in output")
+if not (0 < peak <= POP):
+    fail(f"peak infectious = {peak}, expected in (0, {POP}]")
+# SIS distinguishes itself from SIR by NOT burning out — infection should persist.
+if final <= 0:
+    fail(f"final infectious = {final}, expected > 0 for an endemic SIS model (it burned out)")
 
-ok(f"final S={S} E={E} I={I} R={R}")
+ok(f"peak infectious = {int(peak)}, final infectious = {int(final)} (endemic)")

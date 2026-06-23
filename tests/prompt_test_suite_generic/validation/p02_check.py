@@ -1,3 +1,4 @@
+# category: functional-dynamics
 """p02: single-patch SI — infection grows beyond the initial 1%."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
 from _helpers import load_stdout, find_first_number, strip_progress_bars, ok, fail
