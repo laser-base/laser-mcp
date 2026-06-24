@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 VALIDATION_DIR = Path(__file__).parent / "prompt_test_suite_measles" / "validation"
-N_PROMPTS = 20
+N_PROMPTS = 21  # generic suite adds p21 (births net-growth regression); core/measles have p01-p20 and the absent p21 is skipped
 
 
 def find_out_path(log_text: str) -> Path | None:
