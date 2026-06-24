@@ -1,5 +1,5 @@
 # category: functional-feature
-"""p07: vital dynamics — initial & final population present, positive, and plausible."""
+"""p07: mortality — deaths (no births) make the population decline measurably (not a no-op)."""
 import sys; sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
 from _helpers import load_stdout, find_first_number, strip_progress_bars, ok, fail
 
@@ -12,9 +12,14 @@ if initial is None or final is None:
     fail(f"could not parse populations (initial={initial}, final={final})")
 if initial <= 0 or final <= 0:
     fail(f"non-positive population (initial={initial}, final={final})")
-# A year of births/deaths should not move the total by more than ~2x in either
-# direction; anything outside that band signals a broken vital-dynamics setup.
-if not (0.5 * initial <= final <= 2.0 * initial):
-    fail(f"final population {final} implausible vs initial {initial} (expected within 0.5x-2x)")
+# Deaths with no births must shrink the population measurably. This closes the
+# "no-op vital dynamics" gap: an implementation that ignored mortality (or added
+# births) would leave the population unchanged/growing and fail here.
+ratio = final / initial
+if ratio > 0.995:
+    fail(f"population did not decline measurably: initial={int(initial)} final={int(final)} "
+         f"({ratio:.4f}x) — mortality with no births should reduce it (~-5%/yr expected)")
+if ratio < 0.5:
+    fail(f"population decline implausible ({ratio:.2f}x) for one year of mortality")
 
-ok(f"initial population = {int(initial)}, final population = {int(final)}")
+ok(f"population declined {int(initial)} -> {int(final)} ({ratio:.3f}x)")
