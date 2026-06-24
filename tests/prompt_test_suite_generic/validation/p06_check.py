@@ -7,7 +7,7 @@ from _helpers import load_stdout, strip_progress_bars, ok, fail
 stdout = strip_progress_bars(load_stdout(sys.argv[1]))
 
 m = re.search(
-    r"S:\s*([\d,]+).*?E:\s*([\d,]+).*?I:\s*([\d,]+).*?R:\s*([\d,]+)",
+    r"Final\s+S:\s*(-?[\d,]+).*?E:\s*(-?[\d,]+).*?I:\s*(-?[\d,]+).*?R:\s*(-?[\d,]+)",
     stdout, re.IGNORECASE | re.DOTALL,
 )
 if not m:
