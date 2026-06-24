@@ -8,7 +8,7 @@ stdout = strip_progress_bars(load_stdout(sys.argv[1]))
 
 # Match the one-line "Final S: <n> E: <n> I: <n> R: <n>" format (commas allowed).
 m = re.search(
-    r"S:\s*([\d,]+).*?E:\s*([\d,]+).*?I:\s*([\d,]+).*?R:\s*([\d,]+)",
+    r"Final\s+S:\s*(-?[\d,]+).*?E:\s*(-?[\d,]+).*?I:\s*(-?[\d,]+).*?R:\s*(-?[\d,]+)",
     stdout, re.IGNORECASE | re.DOTALL,
 )
 if not m:
