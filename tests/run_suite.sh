@@ -80,10 +80,10 @@ case "$SUITE" in
     SERVER="${SERVER:-http://localhost:9767/mcp}"
     SUITE_DIR="prompt_test_suite_generic"
     SMOKE_PROMPTS="p01,p04,p08,p12,p16,p19"
-    FULL_PROMPTS="p02,p03,p05,p06,p07,p09,p10,p11,p13,p14,p15,p17,p18,p20"
-    PASS_THRESHOLD=18
+    FULL_PROMPTS="p02,p03,p05,p06,p07,p09,p10,p11,p13,p14,p15,p17,p18,p20,p21"
+    PASS_THRESHOLD=19
     SMOKE_DEFAULT=5
-    SUITE_TOTAL=20
+    SUITE_TOTAL=21
     ;;
   *)
     echo "Unknown suite: $SUITE (expected 'measles', 'core', or 'generic')" >&2

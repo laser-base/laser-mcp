@@ -86,7 +86,7 @@ _ANCHOR_QUERIES = [
     "from laser.generic import Model model = Model(scenario, parameters) model.components model.run() hello world example",
     "from laser.generic.SIR import Susceptible Infectious Recovered Transmission SIR model components add_component",
     "from laser.generic.SI import Susceptible Infectious Transmission SI SIS model state",
-    "from laser.generic.vitaldynamics import BirthsByCBR MortalityByCDR MortalityByEstimator ConstantPopVitalDynamics births deaths",
+    "from laser.generic.vitaldynamics import BirthsByCBR MortalityByCDR ConstantPopVitalDynamics births deaths crude birth rate; from laser.core.demographics import AliasedDistribution load_pyramid_csv; pyramid = AliasedDistribution(stable_age_dist); BirthsByCBR(model, birthrate_map, pyramid=pyramid)",
     "from laser.generic.importation import Infect_Random_Agents seed_infections_randomly seed initial infections importation",
     "from laser.generic.utils import PropertySet ValuesMap get_default_parameters parameters scenario patches population",
     "MigrationComponent2D get_gravity_migration_matrix gravity pops distances row normalize model.nodes.count step move agents between patches",
@@ -202,7 +202,17 @@ def generate_code(prompt: str) -> dict:
                     "    KEY: the Transmission component takes expdurdist for SE* models but infdurdist for "
                     "the rest; *RS models add a waning distribution wandurdist; Susceptible(model) takes only model.\n"
                     "4. Vital dynamics: `from laser.generic.vitaldynamics import "
-                    "BirthsByCBR, MortalityByCDR, MortalityByEstimator, ConstantPopVitalDynamics`.\n"
+                    "BirthsByCBR, MortalityByCDR, MortalityByEstimator, ConstantPopVitalDynamics`. "
+                    "`MortalityByCDR(model, mortalityrates)` (deaths) and "
+                    "`ConstantPopVitalDynamics(model, recycle_rates)` (balanced births+deaths, population "
+                    "conserved) need NO age pyramid. `BirthsByCBR(model, birthrates, pyramid=...)` REQUIRES "
+                    "a `pyramid` argument that is an `AliasedDistribution` (NOT a raw array), and "
+                    "`AliasedDistribution` / `load_pyramid_csv` are imported from `laser.core.demographics` "
+                    "(NOT `laser.core.distributions`). A simple synthetic pyramid works — e.g. "
+                    "`from laser.core.demographics import AliasedDistribution; "
+                    "pyramid = AliasedDistribution(np.array(1000 * np.exp(-0.02 * np.arange(89))))` — then "
+                    "`BirthsByCBR(model, birthrate_map, pyramid=pyramid)`. Never pass a degenerate/empty "
+                    "array as the pyramid (it causes `ValueError: high <= 0`).\n"
                     "5. Seeding / importation: `seed_infections_randomly(model, n)` (from "
                     "laser.generic.importation) infects n random susceptibles — it sets agent `state` and "
                     "draws the infection timer from `model.params.inf_mean` (so `inf_mean` MUST be in params). "
