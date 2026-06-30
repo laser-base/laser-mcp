@@ -5,6 +5,7 @@
         stop-core stop-measles stop-all \
         status logs-core logs-measles \
         test-suite test-suite-ci test-measles test-core \
+        test-venv test-venv-refresh \
         register-local register-beta register-prod \
         clean clean-all _build-ingest-image
 
@@ -18,6 +19,19 @@ VENV := venv
 VENV_BIN := $(VENV)/bin
 PIP := $(VENV_BIN)/pip
 PYTHON_VENV := $(VENV_BIN)/python
+
+# ── Test-runner environment ──────────────────────────────────────────────────
+# The parallel test runner *executes* the generated Python code in a separate
+# interpreter — so that interpreter must have laser-measles (and its transitive
+# laser-core) installed, which the laser-mcp ./venv intentionally does not.
+# We build a dedicated venv under /tmp so it stays outside the repo and gets
+# reaped by the OS. test-measles / test-suite / test-suite-ci all depend on
+# the sentinel below so the venv is created once and reused on later runs.
+TEST_VENV ?= /tmp/laser-measles-test-venv
+TEST_VENV_PYTHON := $(TEST_VENV)/bin/python
+# Empty (default) = install the latest laser-measles from PyPI. Pin via
+# LASER_MEASLES_VERSION=0.13.3 if you need to match a specific docs build.
+LASER_MEASLES_VERSION ?=
 
 # Port configuration (can be overridden: make run-core PORT_CORE=8000)
 PORT_CORE ?= 9765
@@ -72,6 +86,10 @@ help:
 	@echo "  make test-{measles,core} SERVER=<url>        - Point at a deployed tier (beta/prod/etc.)"
 	@echo "  make test-suite SERVER=<url>                 - Generic — override MCP endpoint, default suite-dir"
 	@echo "  make test-suite-ci                           - Generic, with --no-tui for CI / scripts"
+	@echo "  make test-venv                               - Build the test-runner venv (auto-built on demand)"
+	@echo "  make test-venv-refresh                       - Rebuild test venv with latest laser-measles from PyPI"
+	@echo "                                                 (use after a new laser-measles release)"
+	@echo "  LASER_MEASLES_VERSION=<x.y.z>                - Pin the test venv to a specific laser-measles release"
 	@echo ""
 	@echo "Register MCP Servers with Claude Code:"
 	@echo "  make register-local                          - Register local (alpha) Docker servers"
@@ -275,7 +293,39 @@ PROMPTS ?=
 # runner), so quoting the whole flag is safe.
 _PROMPTS_FLAG := $(if $(PROMPTS),--prompts "$(PROMPTS)",)
 
-test-suite:
+# ── Test-runner venv ─────────────────────────────────────────────────────────
+# The test runner spawns generated Python scripts that import laser.measles
+# (and transitively laser.core). The laser-mcp ./venv has the *server* deps
+# but not the model code, so the runner needs its own interpreter. We build
+# one under $(TEST_VENV) lazily via a sentinel file — `make test-measles`
+# (and friends) will create it on first use and reuse it afterwards.
+#
+# Override LASER_MEASLES_VERSION=<version> on the command line to pin a
+# specific docs-build version; default empty installs the latest PyPI
+# release. `make test-venv-refresh` blows it away and rebuilds (use after
+# a new laser-measles release).
+$(TEST_VENV)/.installed:
+	@echo "Creating test venv at $(TEST_VENV) (Python: $(PYTHON))..."
+	$(PYTHON) -m venv $(TEST_VENV)
+	@$(TEST_VENV)/bin/pip install --upgrade --quiet pip
+	@echo "Installing laser-measles$(if $(LASER_MEASLES_VERSION),==$(LASER_MEASLES_VERSION), (latest from PyPI)) + mcp client..."
+	$(TEST_VENV)/bin/pip install --upgrade --quiet \
+		laser-measles$(if $(LASER_MEASLES_VERSION),==$(LASER_MEASLES_VERSION),) \
+		mcp
+	@$(TEST_VENV_PYTHON) -c "import laser.measles; print(f'  installed: laser-measles=={laser.measles.__version__}')"
+	@touch $@
+	@echo "Test venv ready. Override the interpreter with PYTHON=<path> on any test-* target."
+
+test-venv: $(TEST_VENV)/.installed
+	@echo "Test venv up-to-date: $(TEST_VENV)"
+
+# Force a fresh rebuild (e.g. after a new laser-measles release on PyPI).
+test-venv-refresh:
+	rm -rf $(TEST_VENV)
+	$(MAKE) test-venv
+
+test-suite: private PYTHON := $(TEST_VENV_PYTHON)
+test-suite: $(TEST_VENV)/.installed
 	@echo "Running parallel prompt suite"
 	@echo "  server:   $(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)"
 	@echo "  label:    $(LABEL)"
@@ -285,7 +335,8 @@ test-suite:
 	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)" --label "$(LABEL)" --parallel "$(PARALLEL)" $(_PROMPTS_FLAG)
 
 # Same as test-suite but force the plain log output (no TUI). Use in CI / scripts.
-test-suite-ci:
+test-suite-ci: private PYTHON := $(TEST_VENV_PYTHON)
+test-suite-ci: $(TEST_VENV)/.installed
 	"$(PYTHON)" tests/parallel_test_runner.py --python "$(PYTHON)" --server "$(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)" --label "$(LABEL)" --parallel "$(PARALLEL)" --no-tui $(_PROMPTS_FLAG)
 
 # ── Suite-specific wrappers ───────────────────────────────────────────────────
@@ -301,8 +352,10 @@ test-suite-ci:
 #
 # See README.md "Connecting to the deployed services" for the current IPs.
 # Also override LABEL to tag a run (e.g. `make test-core LABEL=post-rename`).
-test-measles:
+test-measles: private PYTHON := $(TEST_VENV_PYTHON)
+test-measles: $(TEST_VENV)/.installed
 	@echo "Running measles suite against $(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)"
+	@echo "  python:   $(PYTHON)"
 	"$(PYTHON)" tests/parallel_test_runner.py \
 		--python "$(PYTHON)" \
 		--server "$(or $(SERVER),http://localhost:$(PORT_MEASLES)/mcp)" \
