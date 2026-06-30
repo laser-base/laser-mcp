@@ -180,9 +180,9 @@ make build-measles                # bakes the new vectorstore into the image
 make run-measles                  # recreates the container with the new image
 ```
 
-`vectorstore_measles/` is `COPY`'d into the image at build time (see
-`Dockerfile.measles`), so `build-measles` is required after every re-ingest.
-`run-measles` recreates the container if the image changed.
+`vectorstore_measles/` is copied into the image at build time (via a `COPY`
+directive in `Dockerfile.measles`), so `build-measles` is required after every
+re-ingest. `run-measles` recreates the container if the image changed.
 
 ## Running the test suite
 
@@ -205,6 +205,20 @@ make test-measles SERVER=<url>                 # point at a deployed tier
 
 Results land under `tests/prompt_test_suite_measles/output/parallel_<timestamp>/`
 with per-prompt `.py` + `.out` files and an `iterative_summary.json`.
+
+The same flags are available on the core suite via `make test-core`, which
+runs `tests/prompt_test_suite_core/` against the `jenner-mcp` server:
+
+```bash
+make test-core                                 # full core suite
+make test-core LABEL=core-baseline             # tag the results folder
+make test-core PROMPTS=p01,p05                 # run a subset
+make test-core SERVER=<url>                    # point at a deployed tier
+```
+
+`test-core` does **not** provision a dedicated venv — it runs in whatever
+`PYTHON` resolves to (default `python3.11`), so make sure `laser-core` is
+installed there before invoking it.
 
 **After a new `laser-measles` release on PyPI**, force a fresh venv before
 re-running so the runner picks up the new package:
