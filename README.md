@@ -116,8 +116,14 @@ curl -sS -o /dev/null -w "%{http_code}\n" http://172.193.178.78/mcp
 **Windows (PowerShell):**
 
 ```powershell
-(Invoke-WebRequest -Uri http://172.193.178.78/mcp -UseBasicParsing -SkipHttpErrorCheck).StatusCode
+try {
+    (Invoke-WebRequest -Uri http://172.193.178.78/mcp -UseBasicParsing).StatusCode
+} catch {
+    $_.Exception.Response.StatusCode.value__
+}
 ```
+
+(The `try`/`catch` is needed because a healthy MCP endpoint returns `406`, and `Invoke-WebRequest` throws on non-2xx by default. The earlier one-liner with `-SkipHttpErrorCheck` only works on PowerShell 7+; this form works on both Windows PowerShell 5.1 and PowerShell 7+.)
 
 A healthy MCP endpoint returns **`406`** (Not Acceptable — `curl`/`Invoke-WebRequest` don't send the content-negotiation headers a real MCP client sends; the server is up, it just rejects this request shape). `200` would be wrong. Connection refused, timeout, or `404` means the service is down, the URL is wrong, or your machine can't reach it.
 
