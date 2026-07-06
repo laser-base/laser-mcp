@@ -211,56 +211,81 @@ source file → Docker ingest → FAISS vectorstore → server image.
 
 ### Core (`jenner-mcp`)
 
-`laser.pdf` is a static PDF checked into this repo.
+`laser.pdf` is a static PDF checked into this repo. Update it by replacing the file.
 
 ```
-laser.pdf  ──→ make ingest-core  ──→ vectorstore/          (FAISS) ──→ jenner-mcp (Docker)
+laser-core/
+  (PDF export of LASER core documentation)
+        │
+laser-mcp/
+  laser.pdf  ──────────────────────────────→ make ingest-core
+                                                    │
+                                          vectorstore/ (FAISS)
+                                                    │
+                                          jenner-mcp (Docker)
 ```
 
 The docs version is extracted from the PDF cover (`Release X.Y.Z`) during ingest.
-To update: replace `laser.pdf`, then `make ingest-core && make run-core`.
 
 ### Measles (`jenner-measles-mcp`)
 
-`laser-measles.pdf` is a static PDF checked into this repo.
+`laser-measles.pdf` is a static PDF checked into this repo. Update it by replacing the file.
 
 ```
-laser-measles.pdf  ──→ make ingest-measles  ──→ vectorstore_measles/ (FAISS) ──→ jenner-measles-mcp (Docker)
+laser-measles/
+  (PDF export of laser-measles documentation)
+        │
+laser-mcp/
+  laser-measles.pdf  ──────────────────────→ make ingest-measles
+                                                    │
+                                       vectorstore_measles/ (FAISS)
+                                                    │
+                                       jenner-measles-mcp (Docker)
 ```
 
 The docs version is extracted from the PDF cover (`Release X.Y.Z`) during ingest.
-To update: replace `laser-measles.pdf`, then `make ingest-measles && make run-measles`.
 
 ### laser-generic (`jenner-generic-mcp`)
 
-`laser-generic.md` is a **generated artifact** — a single combined markdown file
-produced by the `build-combined-doc.yml` GitHub Actions workflow in the
-[laser-generic](https://github.com/YeChen-IDM/laser-generic) repo. The workflow:
+`laser-generic.md` is a **generated artifact** produced by the
+`build-combined-doc.yml` GitHub Actions workflow in the laser-generic repo.
+The workflow runs `make docs-jenner`, which:
 
-1. Executes all `docs/**/*.ipynb` notebooks.
-2. Builds the MkDocs HTML site (`mkdocs build`).
-3. Runs `docs/concat_mkdocs.py` to flatten docs pages + API reference +
-   executed notebooks into `dist/combined_mkdocs.md`.
-4. Opens an auto-PR in this repo copying that file to `laser-generic.md`
+1. Executes every `docs/**/*.ipynb` notebook via `nbconvert`
+   (into `dist/executed_nbs/`).
+2. Builds the MkDocs HTML site from `docs/*.md` pages, the API reference
+   (mkdocstrings over `src/**/*.py` docstrings), and the executed notebooks.
+3. Flattens the rendered site + executed notebooks into a single combined
+   markdown via `docs/concat_mkdocs.py`.
+4. Opens an auto-PR in this repo that copies the result to `laser-generic.md`
    (branch `auto/sync-laser-generic-doc`).
 
 ```
-laser-generic repo                              laser-mcp repo
-──────────────────────────────────────────────────────────────────────────
-docs/**/*.ipynb  ─→ execute notebooks
-mkdocs.yml nav   ─→ mkdocs build                 auto-PR
-API docstrings   ─→ concat_mkdocs.py  ─→  dist/combined_mkdocs.md  ──→  laser-generic.md
+laser-generic/
+  docs/**/*.ipynb    ─→ nbconvert --execute ─→ dist/executed_nbs/
                                                        │
-                                         make ingest-generic
-                                                       │
-                                          vectorstore_generic/ (FAISS)
-                                                       │
-                                         jenner-generic-mcp (Docker)
+  docs/*.md          ──────────────────────────────────┤
+  src/**/*.py                                          │
+   (docstrings)       ─→ mkdocs build                  │
+                              │                        │
+                       dist/site/ (HTML)               │
+                              │                        │
+                              └──────→ concat_mkdocs.py ← (executed nbs)
+                                              │
+                                    dist/combined_mkdocs.md    ← auto-PR handoff
+                                              │
+laser-mcp/                                    │
+  laser-generic.md  ←──────────────────────┘
+        │
+  make ingest-generic
+        │
+  vectorstore_generic/ (FAISS)
+        │
+  jenner-generic-mcp (Docker)
 ```
 
-The docs version is extracted from the markdown header
-(`**laser-generic version: X.Y.Z**`) during ingest, which reflects the
-installed `laser.generic.__version__` at CI build time.
+The docs version comes from the `**laser-generic version: X.Y.Z**` header in the
+combined markdown, which reflects `laser.generic.__version__` at CI build time.
 
 To refresh after a laser-generic docs or code change:
 1. Trigger `build-combined-doc.yml` in the laser-generic repo (workflow dispatch).
