@@ -7,7 +7,7 @@
 #   Results from both phases are combined into a final report.
 #
 # Usage:
-#   ./run_suite.sh [--suite measles|core] [--phase smoke|full|both]
+#   ./run_suite.sh [--suite measles|core|generic] [--phase smoke|full|both]
 #                  [--continue <suite-dir>]
 #                  [--server URL] [--python PATH]
 #                  [--max-iter N] [--smoke-threshold N] [--force]
@@ -15,6 +15,7 @@
 # Suite defaults:
 #   measles: --server http://localhost:9766/mcp  suite-dir prompt_test_suite_measles/
 #   core:    --server http://localhost:9765/mcp  suite-dir prompt_test_suite_core/
+#   generic: --server http://localhost:9767/mcp  suite-dir prompt_test_suite_generic/ (6-prompt smoke suite)
 #
 # --phase smoke            runs only the smoke prompts; exits 0 if ≥ threshold, 1 otherwise
 # --phase full             runs only the full prompts (skips smoke gate)
@@ -31,7 +32,7 @@ CONTINUE_DIR=""
 SERVER=""          # set after parsing --suite
 PYTHON="/usr/bin/python3.11"
 MAX_ITER=3
-SMOKE_THRESHOLD=5
+SMOKE_THRESHOLD=""   # empty => use the per-suite default set in the case block below
 FORCE=""
 
 while [[ $# -gt 0 ]]; do
@@ -61,6 +62,8 @@ case "$SUITE" in
     SMOKE_PROMPTS="p01,p02,p04,p07,p08,p13"
     FULL_PROMPTS="p03,p05,p06,p09,p10,p11,p12,p14,p15,p16,p17,p18,p19,p20"
     PASS_THRESHOLD=18
+    SMOKE_DEFAULT=5
+    SUITE_TOTAL=20
     ;;
   core)
     SERVER="${SERVER:-http://localhost:9765/mcp}"
@@ -68,12 +71,27 @@ case "$SUITE" in
     SMOKE_PROMPTS="p01,p03,p05,p06,p07,p08"
     FULL_PROMPTS="p02,p04,p09,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20"
     PASS_THRESHOLD=18
+    SMOKE_DEFAULT=5
+    SUITE_TOTAL=20
+    ;;
+  generic)
+    # Smoke-first suite (6 prompts): smoke gate on p01-p03, full phase p04-p06.
+    SERVER="${SERVER:-http://localhost:9767/mcp}"
+    SUITE_DIR="prompt_test_suite_generic"
+    SMOKE_PROMPTS="p01,p02,p03"
+    FULL_PROMPTS="p04,p05,p06"
+    PASS_THRESHOLD=6
+    SMOKE_DEFAULT=2
+    SUITE_TOTAL=6
     ;;
   *)
-    echo "Unknown suite: $SUITE (expected 'measles' or 'core')" >&2
+    echo "Unknown suite: $SUITE (expected 'measles', 'core', or 'generic')" >&2
     exit 1
     ;;
 esac
+
+# Apply the per-suite smoke-gate default unless the user overrode --smoke-threshold.
+SMOKE_THRESHOLD="${SMOKE_THRESHOLD:-$SMOKE_DEFAULT}"
 
 # When running --phase full without --continue, run all 20 prompts (not just the non-smoke ones)
 ALL_PROMPTS="${SMOKE_PROMPTS},${FULL_PROMPTS}"
@@ -259,7 +277,7 @@ if [[ "$PHASE" == "full" && -z "$CONTINUE_DIR" ]]; then
 else
     TOTAL_PASSED=$((${SMOKE_PASSED:-0} + ${FULL_PASSED:-0}))
 fi
-TOTAL_ALL=20
+TOTAL_ALL=$SUITE_TOTAL
 
 echo ""
 echo "Overall: ${TOTAL_PASSED}/${TOTAL_ALL} passed"

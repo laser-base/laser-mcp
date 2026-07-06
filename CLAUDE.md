@@ -1,26 +1,41 @@
 # LASER MCP Project - Context & Status
 
-**Last Updated**: 2026-02-18
+**Last Updated**: 2026-06-04
 **Project**: LASER MCP Server with RAG-powered Modeling Assistant
-**Current Status**: ✅ MCP Connected and Operational
-**Latest Work**: ✅ 4-Checkpoint ABM Measles Model Series Complete
 
-## 🚨 ACTIVE SESSION STATUS
+## Server Architecture (current)
 
-**MCP CONNECTION: WORKING** ✅
+Three independent RAG MCP servers, each indexing its **own** documentation
+source. They follow the same pattern (a `main_*.py` loading a per-server FAISS
+vectorstore, exposing `search` / `generate_code` / `version_info`, served on
+container port 8000).
 
-The MCP service is successfully connected and responding. Tools are available for searching LASER documentation and generating code.
+| Server | Port | Module | Vectorstore | Doc source | Package generated |
+|--------|------|--------|-------------|------------|-------------------|
+| `jenner-mcp` (core) | 9765 | `main.py` | `vectorstore/` | `laser.pdf` | `laser-core` (`laser.core`) |
+| `jenner-measles-mcp` | 9766 | `main_measles.py` | `vectorstore_measles/` | `laser-measles.pdf` | `laser-measles` (`laser.measles`) |
+| `jenner-generic-mcp` | 9767 | `main_generic.py` | `vectorstore_generic/` | `laser-generic.md` | `laser-generic` (`laser.generic`) |
 
-**Available MCP Tools:**
-- `mcp__jenner-mcp__search` - Search measles-specific LASER documentation
-- `mcp__jenner-mcp__generate_code` - Generate measles model code
-- `mcp__jenner-core-mcp__search` - Search general LASER core documentation
-- `mcp__jenner-core-mcp__generate_code` - Generate general LASER code
+**laser-generic and laser-measles are distinct projects** — do not conflate
+them. laser-generic code imports `laser.generic.*` (Model, per-disease modules
+`SI`/`SIR`/`SEIR`, `vitaldynamics`, `importation`, `immunization`, `utils`); it
+has **no** `StateTracker` or `ResultsWriter` (those are laser-measles). The
+generic server's system prompt enforces `laser.generic` imports and forbids
+`laser.measles`.
 
-**MCP Server Status:**
-- Server names: "jenner-mcp" (measles) and "jenner-core-mcp" (general)
-- Both servers operational and responding to queries
-- Documentation search verified and working
+**MCP tools** (per server): `mcp__<server>__search`, `mcp__<server>__generate_code`,
+and `version_info`. Register with:
+`claude mcp add jenner-generic-mcp --transport http "http://localhost:9767/mcp"`.
+
+**Build/run/test:** `make ingest-{core,measles,generic}`, `make run-{...}` /
+`make run-all`, `make test-{core,measles,generic}`. Test suites live in
+`tests/prompt_test_suite_{core,measles,generic}/`. The generic suite is
+currently smoke-only (6 prompts); see `GENERIC_SUPPORT_PLAN.md` for the
+implementation record and the deferred full-20 roadmap.
+
+> Note: much of the historical content below predates the three-server layout
+> and refers to a single measles-focused setup. Treat the table above as the
+> source of truth for server/port/module/source wiring.
 
 ## 🎯 LATEST WORK: Spatial Measles Model with Interventions
 
