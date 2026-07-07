@@ -26,12 +26,17 @@ def ingest(source_path="laser.pdf", persist_dir="vectorstore"):
 
     if is_markdown:
         print(f"Loading Markdown: {source_path}")
-        # Split on heading boundaries first to keep sections coherent
+        # Split on heading boundaries first to keep sections coherent. H4 is
+        # included so the extra structure that concat_mkdocs's heading-demote
+        # introduces (originally-H3 subsections in notebooks become H4 in the
+        # combined doc) is picked up as a natural section boundary rather than
+        # being handed to the fallback character splitter mid-code.
         header_splitter = MarkdownHeaderTextSplitter(
             headers_to_split_on=[
-                ("#",  "h1"),
-                ("##", "h2"),
-                ("###","h3"),
+                ("#",    "h1"),
+                ("##",   "h2"),
+                ("###",  "h3"),
+                ("####", "h4"),
             ],
             strip_headers=False,
         )
