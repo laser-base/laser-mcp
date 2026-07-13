@@ -1,0 +1,1 @@
+Build a single-patch SEIR model with a population of 200,000 agents. Seed 50 initial infections and run for 200 days. After the run, print the final compartment counts on one line in exactly this format: `Final S: <n> E: <n> I: <n> R: <n>`.

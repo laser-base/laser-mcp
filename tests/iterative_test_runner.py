@@ -33,7 +33,7 @@ from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 _DEFAULT_SUITE = Path(__file__).parent / "prompt_test_suite_measles"
-N_PROMPTS = 20
+N_PROMPTS = 21  # generic suite adds p21 (births net-growth regression); core/measles have p01-p20 and the absent p21 is skipped
 
 
 def _same_major(a: str, b: str) -> bool:

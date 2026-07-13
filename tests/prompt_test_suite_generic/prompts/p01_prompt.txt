@@ -1,0 +1,1 @@
+Build a single-patch SIR model with a population of 100,000 agents. Seed 100 initial infections, set a transmission rate that produces an outbreak, and run the simulation for 180 days. After the run, print the peak number of infectious agents as `Peak infectious: <n>` and the final number of recovered agents as `Final recovered: <n>`.
