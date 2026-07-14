@@ -5,6 +5,7 @@
         stop-core stop-measles stop-generic stop-all \
         status logs-core logs-measles logs-generic \
         test-suite test-suite-ci test-measles test-core test-generic \
+        verify-agent test-agent-e2e eval-agent \
         register-local register-beta register-prod \
         clean clean-all _build-ingest-image
 
@@ -40,6 +41,12 @@ LASER_MEASLES_VERSION ?=
 PORT_CORE ?= 9765
 PORT_MEASLES ?= 9766
 PORT_GENERIC ?= 9767
+
+# ── LASER Agent (Option A) ────────────────────────────────────────────────────
+# The agent lives in laser-agent/ and is installed into the uv-managed .venv (which
+# has laser-generic + all agent deps). This is NOT python3.11/venv above. Override
+# for a different interpreter: make verify-agent AGENT_PYTHON=/path/to/python
+AGENT_PYTHON ?= .venv/Scripts/python.exe
 
 # Default target - show help
 help:
@@ -101,6 +108,13 @@ help:
 	@echo "  make test-venv-refresh                       - Rebuild test venv with latest laser-measles from PyPI"
 	@echo "                                                 (use after a new laser-measles release)"
 	@echo "  LASER_MEASLES_VERSION=<x.y.z>                - Pin the test venv to a specific laser-measles release"
+	@echo ""
+	@echo "LASER Agent (Option A, laser-agent/):"
+	@echo "  make verify-agent                            - Offline checks: unit tests (fake provider) + reuse/wiring (no key, no cost)"
+	@echo "  make test-agent-e2e                          - Real end-to-end vs the LLM backend (needs OPENAI_API_KEY; makes API calls)"
+	@echo "  make eval-agent                              - Score the agent on the 21-prompt suite (generate->execute->pXX_check.py)"
+	@echo "  make eval-agent PROMPTS=p01,p04 MAX_ATTEMPTS=1 - Subset / tune the eval (also EVAL_PARALLEL=<n>)"
+	@echo "  make verify-agent AGENT_PYTHON=<path>        - Use a specific interpreter (default: .venv/Scripts/python.exe)"
 	@echo ""
 	@echo "Register MCP Servers with Claude Code:"
 	@echo "  make register-local                          - Register local (alpha) Docker servers"
@@ -446,6 +460,45 @@ test-generic:
 		--label "$(LABEL)" \
 		--parallel "$(PARALLEL)" \
 		$(_PROMPTS_FLAG)
+
+# ── LASER Agent verification ──────────────────────────────────────────────────
+# Env is set via make `export` (target-scoped) rather than inline `VAR=val cmd` so the
+# recipe doesn't depend on POSIX shell syntax. Like every other target here, run from a
+# POSIX shell (Git Bash on Windows) — plain PowerShell/cmd.exe is not supported.
+#
+# verify-agent: offline confidence check — no API key, no network, no cost.
+#   Tier 1: unit tests on the `fake` LLM provider (workflow, validators, provider swap).
+#   Tier 2: reuse/wiring checks (same FAISS index, 21-prompt suite in place, ingest delegation).
+verify-agent: export LASER_AGENT_LLM_PROVIDER := fake
+verify-agent: export PYTHONUTF8 := 1
+verify-agent:
+	@echo "== LASER Agent verify (offline) =="
+	@echo "-- Tier 1: unit tests (fake provider) --"
+	"$(AGENT_PYTHON)" -m pytest laser-agent/tests/unit -q
+	@echo "-- Tier 2: reuse / wiring checks --"
+	"$(AGENT_PYTHON)" -m laser_agent.verify
+
+# test-agent-e2e: real end-to-end against the configured LLM backend (LiteLLM) and the real
+# vectorstore. Makes live API calls — requires OPENAI_API_KEY (tests skip without it).
+test-agent-e2e: export LASER_AGENT_LLM_PROVIDER := litellm
+test-agent-e2e: export PYTHONUTF8 := 1
+test-agent-e2e:
+	@echo "== LASER Agent end-to-end (real LLM backend) =="
+	"$(AGENT_PYTHON)" -m pytest laser-agent/tests/e2e -q
+
+# eval-agent: drive the agent over the 21-prompt suite (generate -> execute -> pXX_check.py)
+# and print a scored summary. Makes many live API calls + runs generated code (needs
+# laser-generic in AGENT_PYTHON). Subset/tune with PROMPTS, MAX_ATTEMPTS, EVAL_PARALLEL.
+#   make eval-agent                          # all 21 prompts
+#   make eval-agent PROMPTS=p01,p04,p11      # a subset
+#   make eval-agent MAX_ATTEMPTS=1 EVAL_PARALLEL=6
+MAX_ATTEMPTS ?= 3
+EVAL_PARALLEL ?= 8
+eval-agent: export LASER_AGENT_LLM_PROVIDER := litellm
+eval-agent: export PYTHONUTF8 := 1
+eval-agent:
+	@echo "== LASER Agent suite eval (generate -> execute -> validate) =="
+	"$(AGENT_PYTHON)" -m laser_agent.eval $(if $(PROMPTS),--prompts $(PROMPTS),) --max-attempts $(MAX_ATTEMPTS) --parallel $(EVAL_PARALLEL)
 
 # ── Register MCP servers with Claude Code ─────────────────────────────────────
 # Pinned URLs match the table in README.md "Connecting to the deployed services".

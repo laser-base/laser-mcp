@@ -1,0 +1,14 @@
+# Python build / cache artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# E2E run artifacts (persisted per run for inspection)
+tests/e2e/output/
+
+# Suite-eval artifacts (generated code, .out, summary.json per run)
+tests/evals/output/

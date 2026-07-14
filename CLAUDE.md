@@ -158,6 +158,25 @@ make ingest-generic
 docker compose up -d --build jenner-generic-mcp
 ```
 
+## LASER Agent (Option A — agentic RAG backend, M0 complete)
+
+New `laser-agent/` package (monorepo, alongside the MCP servers) implementing the Option A
+agentic RAG backend. Design lives in `Design/laser_agent_implementation_plan.md`; supported
+tasks in `Design/researcher_tasks.md`; M0 status in `laser-agent/docs/implementation_notes.md`.
+
+- **Stack:** LangGraph workflow (intake → classify → retrieve → generate → validate → repair →
+  finalize), Pydantic typed state, provider abstraction (`providers/`, LLM via **LiteLLM**
+  behind an `LLMProvider` seam), retrieval that **reuses the existing `vectorstore_generic/`
+  FAISS index**.
+- **Install:** `uv pip install -e laser-agent --python .venv/Scripts/python.exe` (venv is
+  uv-managed — no `pip`). `pyproject.toml` excludes litellm 1.92.0 (sdist-only; Rust build
+  fails on Windows/CI), so a plain install resolves to the latest wheel-having version.
+- **Run:** `laser-agent "<request>"` (real, needs `OPENAI_API_KEY`) or
+  `LASER_AGENT_LLM_PROVIDER=fake laser-agent "<request>"` (offline, no key/network).
+- **Test:** `cd laser-agent && PYTHONUTF8=1 ../.venv/Scripts/python.exe -m pytest -q`
+  (14 offline unit tests; also runs in `.github/workflows/laser-agent-ci.yml`).
+- Does **not** replace the MCP servers — they keep running; the agent is a separate backend.
+
 ## Pending Work
 
 ### laser-generic gotchas migration (in progress)

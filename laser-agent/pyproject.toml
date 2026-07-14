@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "laser-agent"
+version = "0.0.1"
+description = "Agentic RAG backend for building, validating, and documenting LASER disease models (Option A)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=1.2",
+    "langchain>=1.3",
+    "langchain-community>=0.4",
+    "langchain-openai>=1.2",
+    "langchain-text-splitters>=1.1",
+    "faiss-cpu>=1.14",
+    "pydantic>=2.10",
+    # 1.92.0 is published sdist-only (no wheel) and its sdist is a mixed Python/Rust project,
+    # so building it needs a Rust toolchain and fails on stock Windows/CI. Exclude that release
+    # so every installer resolves to the latest wheel-having version instead. Add more `!=`
+    # entries if litellm ships another wheel-less release.
+    "litellm>=1.50,!=1.92.0",
+    "openai>=2.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+laser-agent = "laser_agent.app.runner:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+laser_agent = ["py.typed"]
