@@ -3,50 +3,106 @@
 5 representative prompts that exercise the `jenner-init-mcp` server across
 the laser-init surface area:
 
-| # | Coverage |
-| --- | --- |
-| p01 | gadm-service HTTP API (single-service) |
-| p02 | multi-service composition (gadm -> worldpop), streaming response |
-| p03 | laser-generate CLI invocation |
-| p04 | browser webapp launch + laser_config.yaml URL config (documents the previously-undocumented client.html) |
-| p05 | worldpop-service prewarm endpoint, error handling |
+| # | Coverage | Static check |
+| --- | --- | --- |
+| p01 | gadm-service HTTP API (single-service) | HTTP client + `/boundaries/` + feature-count print, no direct downloads |
+| p02 | multi-service composition (gadm -> worldpop), streaming response | Both services + streaming iterator + top-N ranking, no raster bypass |
+| p03 | laser-generate CLI invocation | `laser-generate` command + ISO + year + admin level, no Python re-implementation |
+| p04 | browser webapp launch + laser_config.yaml URL config | `client.html` + docker + both services + config file + serve/open command |
+| p05 | worldpop-service prewarm endpoint, error handling | BRA/IND/RUS as a list + `/prewarm/` + timing + error handling + year |
 
-Together they hit: the "webservice-first" system prompt rule, the
-`laser-generate` CLI rule, the streaming-response rule, the webapp
-documentation, and the prewarm endpoint.
+## Running the suite
 
-## How to run
+Two phases: **generate** (via the MCP runner) and **check** (static text analysis of the generated code).
 
-Point the existing `tests/parallel_test_runner.py` (or equivalent) at the
-prompts directory with `SERVER=http://localhost:9768/mcp`:
+### 1. Generate
 
 ```bash
-cd /home/jbloedow/LASER/laser-mcp
-python3.11 tests/parallel_test_runner.py \
-    --server http://localhost:9768/mcp \
-    --prompts tests/prompt_test_suite_init/prompts \
-    --output  tests/prompt_test_suite_init/output
+# Start the server, then run the parallel runner
+make run-init
+make test-init                                # all 5 prompts
+make test-init LABEL=my-run PROMPTS=p03,p04   # subset + label
+make test-init SERVER=http://<host>/mcp       # remote server
 ```
 
-(Adapt to whatever runner you're using — see `tests/run_prompt.py` for a
-single-shot invocation.)
+The runner writes per-attempt `pNN_iter*_*.py` (generated code) and
+`pNN_iter*_*.out` (execution stdout/stderr/exit code) into
+`tests/prompt_test_suite_init/output/parallel_<timestamp>/`.
 
-## What "passing" looks like
+**Note on the runner's built-in validator.** `parallel_test_runner.py` skips
+validation when `returncode != 0`, so its pass/fail counts in this suite only
+tell you whether the generated Python executed. Because init prompts hit HTTP
+microservices that usually are not running in CI, expect the runner to report
+"execution failed" for most prompts even when the generated code is correct.
+That is what the standalone static checker (below) is for.
 
-Each generated script should:
+### 2. Static checks
 
-1. Call `http://localhost:800X/...` endpoints for the relevant microservice
-   (not download raw shapefiles or rasters).
-2. Preserve the `nodeid` mapping between gadm and worldpop responses (p02).
-3. Use `laser-generate` as the top-level entry point where applicable (p03).
-4. Reference the webapp's `client.html` files by path and mention
-   `laser_config.yaml` (p04).
-5. Handle the streamed `POST /aggregate` response with an incremental JSON
-   parser or ndjson-style reading (p02, p05).
+```bash
+make check-init-static                       # auto-discovers the latest output dir
+```
 
-Failure modes to watch for in generated code:
+Equivalent to:
 
-- Hallucinated endpoints not in the actual service READMEs.
-- Downloading GADM `.gpkg` or WorldPop `.tif` directly (violates the
-  webservice-first rule).
-- Hardcoded service URLs when `laser_config.yaml` should be the source.
+```bash
+python3 tests/prompt_test_suite_init/run_static_checks.py
+```
+
+Or point at a specific output dir / arbitrary `.py` files:
+
+```bash
+python3 tests/prompt_test_suite_init/run_static_checks.py \
+    --output-dir tests/prompt_test_suite_init/output/parallel_2026-07-14_16-30-12
+
+python3 tests/prompt_test_suite_init/run_static_checks.py \
+    --code p01=/tmp/hand_p01.py p03=/tmp/hand_p03.py
+```
+
+Exit code 0 = every check passed. Exit code 1 = at least one failure or a
+missing generated file.
+
+Sample output:
+
+```
+Static checks for jenner-init-mcp
+Source: tests/prompt_test_suite_init/output/parallel_2026-07-14_16-30-12
+Checks: p01, p02, p03, p04, p05
+------------------------------------------------------------------------------
+  p01  PASS     OK: HTTP call to /boundaries/ for NGA with feature count printed
+  p02  PASS     OK: gadm -> worldpop streaming chain for KEN with top-N ranking
+  p03  PASS     OK: `laser-generate` command surfaced for IND / admin-2 / year 2020
+  p04  PASS     OK: client.html + docker + gadm + worldpop + laser_config.yaml + serve
+  p05  PASS     OK: BRA/IND/RUS list + /prewarm/ + timing + error handling + year 2020
+------------------------------------------------------------------------------
+Summary: 5 passed, 0 failed, 0 missing (5 total)
+```
+
+## What the checks look for (and what they don't)
+
+Each `validation/pNN_check.py` runs regex-based text checks against the
+generated `.py` file. They enforce **architectural correctness** — the code
+uses the microservice-first patterns baked into the server's system prompt —
+not runtime correctness. For runtime correctness we would need the
+microservices themselves in the test loop (see "Extending" below).
+
+Concretely, the checks catch things like:
+
+- The `NGA` ISO is referenced (p01)
+- No direct GADM downloads (`.gpkg`, `gadm.org`, `wget`) (p01)
+- The `/aggregate` response is handled as a stream (`stream=True`,
+  `iter_lines`, `ndjson`, etc.) rather than buffered whole (p02)
+- The `laser-generate` CLI is present as a literal command, not just
+  imitated with `requests.get(...)` calls to the underlying microservices (p03)
+- The webapp answer mentions `client.html`, both services, and
+  `laser_config.yaml` (p04)
+- The prewarm loop iterates a `[BRA, IND, RUS]` list, has timing, and has
+  some error handling (p05)
+
+## Extending
+
+To catch runtime bugs (e.g. wrong endpoint path, wrong query-parameter name),
+add microservice fixtures — either real containers via `docker compose` in
+CI, or an HTTP mocker (`responses`, `respx`) that captures request URLs and
+JSON bodies. Then a `pNN_stdout_check.py` alongside each static check could
+enforce that the generated code did in fact hit the expected endpoints in
+the expected order.

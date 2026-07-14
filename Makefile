@@ -4,7 +4,7 @@
         run-core run-measles run-generic run-init run-all \
         stop-core stop-measles stop-generic stop-init stop-all \
         status logs-core logs-measles logs-generic logs-init \
-        test-suite test-suite-ci test-measles test-core test-generic test-init \
+        test-suite test-suite-ci test-measles test-core test-generic test-init check-init-static \
         register-local register-beta register-prod \
         clean clean-all _build-ingest-image
 
@@ -110,6 +110,7 @@ help:
 	@echo "  make test-core                               - Core suite vs jenner-mcp (port $(PORT_CORE))"
 	@echo "  make test-generic                            - Generic suite vs jenner-generic-mcp (port $(PORT_GENERIC))"
 	@echo "  make test-init                               - Init 5-prompt smoke suite vs jenner-init-mcp (port $(PORT_INIT))"
+	@echo "  make check-init-static                       - Static architectural checks on latest init output (no server needed)"
 	@echo "  make test-{measles,core,generic,init} LABEL=<name> - Tag the run"
 	@echo "  make test-{measles,core,generic,init} PROMPTS=p16  - Run a subset (comma-sep, e.g. p14,p18)"
 	@echo "  make test-{measles,core,generic,init} SERVER=<url> - Point at a deployed tier (beta/prod/etc.)"
@@ -517,10 +518,12 @@ test-generic:
 		--parallel "$(PARALLEL)" \
 		$(_PROMPTS_FLAG)
 
-# Init suite is currently a 5-prompt smoke set. No validators yet — the runner
-# just captures generated code + retrieval counts for manual review. Once
-# laser-init microservices are containerized as part of CI, add automated
-# validators mirroring tests/prompt_test_suite_generic/validation/.
+# Init suite is a 5-prompt smoke set. The parallel runner captures generated
+# code + execution stdout, but its built-in validator only fires on exit-0
+# and init prompts need running microservices to execute. Use
+# `make check-init-static` to run text-based architectural checks against the
+# generated .py files regardless of whether execution succeeded — see
+# tests/prompt_test_suite_init/README.md.
 test-init:
 	@echo "Running laser-init smoke suite against jenner-init-mcp (port $(PORT_INIT))"
 	"$(PYTHON)" tests/parallel_test_runner.py \
@@ -530,6 +533,12 @@ test-init:
 		--label "$(LABEL)" \
 		--parallel "$(PARALLEL)" \
 		$(_PROMPTS_FLAG)
+
+# Static architectural checks on the generated init code. Run after
+# `make test-init`; auto-discovers the most recent output directory.
+check-init-static:
+	@echo "Running static checks against latest jenner-init-mcp output..."
+	"$(PYTHON)" tests/prompt_test_suite_init/run_static_checks.py
 
 # ── Register MCP servers with Claude Code ─────────────────────────────────────
 # Pinned URLs match the table in README.md "Connecting to the deployed services".
