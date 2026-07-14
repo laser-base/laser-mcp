@@ -16,8 +16,13 @@ MEASLES_PDF ?= laser-measles.pdf
 # docs build (header "**laser-generic version: X.Y.Z**"). Override with GENERIC_MD=...
 GENERIC_MD ?= laser-generic.md
 
-# laser-init docs source: the combined markdown produced by the laser-init
-# `make docs-jenner` target. Override with INIT_MD=/path/to/combined_mkdocs.md
+# laser-init docs source: the combined markdown produced by laser-init's
+# `make docs-jenner` target.
+#
+# DEPENDENCY (2026-07-14): the `docs-jenner` target lives on the laser-init
+# `feat/geodata-services` branch and has NOT been merged to laser-init main
+# yet. Until it does, `make ingest-init` needs a local checkout of that
+# branch (or an explicit INIT_MD=/path/to/combined_mkdocs.md override).
 INIT_MD ?= ../laser-init/dist/combined_mkdocs.md
 
 # Python and virtual environment settings

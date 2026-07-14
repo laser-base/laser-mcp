@@ -23,6 +23,12 @@ geoboundaries, unocha, unwpp, worldpop) and a browser choropleth webapp. Use
 `jenner-init-mcp` for questions about the geodata microservice APIs, the
 `laser-generate` CLI, `laser_config.yaml`, and the webapp UI.
 
+> **Dependency note (2026-07-14):** the ingested `combined_mkdocs.md` is produced
+> by laser-init's `make docs-jenner` target, which currently lives on the
+> `feat/geodata-services` branch (NOT yet merged to laser-init `main`). Until
+> that branch merges upstream, `make ingest-init` requires a local checkout of
+> that branch (or a manually-supplied `INIT_MD=<path>` pointing at its output).
+
 Generation model: `gpt-5-mini` (measles + generic + init), `gpt-4o` (core).
 Review model: `gpt-4o` (all four).
 
