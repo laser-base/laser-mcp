@@ -1,10 +1,10 @@
-.PHONY: help venv install setup ingest-core ingest-measles ingest-generic ingest-all \
-        build-core build-measles build-generic build-all \
-        push-core push-measles push-generic \
-        run-core run-measles run-generic run-all \
-        stop-core stop-measles stop-generic stop-all \
-        status logs-core logs-measles logs-generic \
-        test-suite test-suite-ci test-measles test-core test-generic \
+.PHONY: help venv install setup ingest-core ingest-measles ingest-generic ingest-init ingest-all \
+        build-core build-measles build-generic build-init build-all \
+        push-core push-measles push-generic push-init \
+        run-core run-measles run-generic run-init run-all \
+        stop-core stop-measles stop-generic stop-init stop-all \
+        status logs-core logs-measles logs-generic logs-init \
+        test-suite test-suite-ci test-measles test-core test-generic test-init \
         register-local register-beta register-prod \
         clean clean-all _build-ingest-image
 
@@ -15,6 +15,10 @@ MEASLES_PDF ?= laser-measles.pdf
 # laser-generic docs source: the combined markdown produced by the laser-generic
 # docs build (header "**laser-generic version: X.Y.Z**"). Override with GENERIC_MD=...
 GENERIC_MD ?= laser-generic.md
+
+# laser-init docs source: the combined markdown produced by the laser-init
+# `make docs-jenner` target. Override with INIT_MD=/path/to/combined_mkdocs.md
+INIT_MD ?= ../laser-init/dist/combined_mkdocs.md
 
 # Python and virtual environment settings
 PYTHON := python3.11
@@ -40,6 +44,7 @@ LASER_MEASLES_VERSION ?=
 PORT_CORE ?= 9765
 PORT_MEASLES ?= 9766
 PORT_GENERIC ?= 9767
+PORT_INIT ?= 9768
 
 # Default target - show help
 help:
@@ -57,29 +62,35 @@ help:
 	@echo "                        Override source with MEASLES_PDF=/path/to/laser-measles.pdf"
 	@echo "  make ingest-generic - Build laser-generic vectorstore (laser-generic.md -> vectorstore_generic/)"
 	@echo "                        Override source with GENERIC_MD=/path/to/laser-generic.md"
-	@echo "  make ingest-all     - Build all three vectorstores"
+	@echo "  make ingest-init    - Build laser-init vectorstore (combined_mkdocs.md -> vectorstore_init/)"
+	@echo "                        Override source with INIT_MD=/path/to/combined_mkdocs.md"
+	@echo "  make ingest-all     - Build all four vectorstores"
 	@echo ""
 	@echo "Build Docker Images:"
 	@echo "  make build-core    - Build core LASER Docker image"
 	@echo "  make build-measles - Build measles Docker image"
 	@echo "  make build-generic - Build laser-generic Docker image"
-	@echo "  make build-all     - Build all three images"
+	@echo "  make build-init    - Build laser-init Docker image"
+	@echo "  make build-all     - Build all four images"
 	@echo ""
 	@echo "Push to Registry (requires TAG=vX.X.Xx):"
 	@echo "  make push-core     TAG=v0.4.7a  - Tag and push jenner-mcp to registry"
 	@echo "  make push-measles  TAG=v0.4.6e  - Tag and push jenner-measles-mcp to registry"
 	@echo "  make push-generic  TAG=v0.1.0a  - Tag and push jenner-generic-mcp to registry"
+	@echo "  make push-init     TAG=v0.1.0a  - Tag and push jenner-init-mcp to registry"
 	@echo ""
 	@echo "Run Servers (Docker daemons):"
 	@echo "  make run-core      - Start jenner-mcp daemon (default port: $(PORT_CORE))"
 	@echo "  make run-measles   - Start jenner-measles-mcp daemon (default port: $(PORT_MEASLES))"
 	@echo "  make run-generic   - Start jenner-generic-mcp daemon (default port: $(PORT_GENERIC))"
-	@echo "  make run-all       - Start all three daemons"
+	@echo "  make run-init      - Start jenner-init-mcp daemon (default port: $(PORT_INIT))"
+	@echo "  make run-all       - Start all four daemons"
 	@echo ""
 	@echo "Stop Servers:"
 	@echo "  make stop-core     - Stop jenner-mcp container"
 	@echo "  make stop-measles  - Stop jenner-measles-mcp container"
 	@echo "  make stop-generic  - Stop jenner-generic-mcp container"
+	@echo "  make stop-init     - Stop jenner-init-mcp container"
 	@echo "  make stop-all      - Stop all containers"
 	@echo ""
 	@echo "Status & Logs:"
@@ -87,14 +98,16 @@ help:
 	@echo "  make logs-core     - Tail logs for jenner-mcp"
 	@echo "  make logs-measles  - Tail logs for jenner-measles-mcp"
 	@echo "  make logs-generic  - Tail logs for jenner-generic-mcp"
+	@echo "  make logs-init     - Tail logs for jenner-init-mcp"
 	@echo ""
 	@echo "Run Test Suite (parallel 20-prompt runner):"
 	@echo "  make test-measles                            - Measles suite vs jenner-measles-mcp (port $(PORT_MEASLES))"
 	@echo "  make test-core                               - Core suite vs jenner-mcp (port $(PORT_CORE))"
 	@echo "  make test-generic                            - Generic suite vs jenner-generic-mcp (port $(PORT_GENERIC))"
-	@echo "  make test-{measles,core,generic} LABEL=<name> - Tag the run"
-	@echo "  make test-{measles,core,generic} PROMPTS=p16  - Run a subset (comma-sep, e.g. p14,p18)"
-	@echo "  make test-{measles,core,generic} SERVER=<url> - Point at a deployed tier (beta/prod/etc.)"
+	@echo "  make test-init                               - Init 5-prompt smoke suite vs jenner-init-mcp (port $(PORT_INIT))"
+	@echo "  make test-{measles,core,generic,init} LABEL=<name> - Tag the run"
+	@echo "  make test-{measles,core,generic,init} PROMPTS=p16  - Run a subset (comma-sep, e.g. p14,p18)"
+	@echo "  make test-{measles,core,generic,init} SERVER=<url> - Point at a deployed tier (beta/prod/etc.)"
 	@echo "  make test-suite SERVER=<url>                 - Generic — override MCP endpoint, default suite-dir"
 	@echo "  make test-suite-ci                           - Generic, with --no-tui for CI / scripts"
 	@echo "  make test-venv                               - Build the test-runner venv (auto-built on demand)"
@@ -111,7 +124,8 @@ help:
 	@echo "  make run-core PORT_CORE=8000       - Override core port"
 	@echo "  make run-measles PORT_MEASLES=8001 - Override measles port"
 	@echo "  make run-generic PORT_GENERIC=8002 - Override generic port"
-	@echo "  Or set in .env: PORT_CORE=9765, PORT_MEASLES=9766, PORT_GENERIC=9767"
+	@echo "  make run-init    PORT_INIT=8003    - Override init port"
+	@echo "  Or set in .env: PORT_CORE=9765, PORT_MEASLES=9766, PORT_GENERIC=9767, PORT_INIT=9768"
 	@echo ""
 	@echo "Cleanup:"
 	@echo "  make clean         - Remove vectorstore directories"
@@ -121,6 +135,7 @@ help:
 	@echo "  jenner-mcp:         http://localhost:$(PORT_CORE) (core LASER)"
 	@echo "  jenner-measles-mcp: http://localhost:$(PORT_MEASLES) (measles-specific)"
 	@echo "  jenner-generic-mcp: http://localhost:$(PORT_GENERIC) (laser-generic)"
+	@echo "  jenner-init-mcp:    http://localhost:$(PORT_INIT) (laser-init)"
 
 # Create virtual environment
 venv:
@@ -207,8 +222,28 @@ ingest-generic: _build-ingest-image
 		laser-ingest python ingest.py laser-generic.md vectorstore_generic
 	@echo "laser-generic vectorstore built at vectorstore_generic/"
 
-# Build all three vectorstores
-ingest-all: ingest-core ingest-measles ingest-generic
+# Build laser-init vectorstore from the combined markdown docs.
+# Source: the laser-init `make docs-jenner` output (feat/geodata-services branch).
+# Usage:
+#   make ingest-init                              # uses ../laser-init/dist/combined_mkdocs.md
+#   make ingest-init INIT_MD=/path/to/combined_mkdocs.md
+ingest-init: _build-ingest-image
+	@echo "Building laser-init vectorstore from: $(INIT_MD)"
+	@if [ ! -f "$(INIT_MD)" ]; then \
+		echo "ERROR: $(INIT_MD) not found."; \
+		echo "       Run 'make docs-jenner' in laser-init first,"; \
+		echo "       then re-run make ingest-init (or pass INIT_MD=<path>)."; \
+		exit 1; \
+	fi
+	docker run --rm \
+		--env-file .env \
+		-v "$(abspath $(INIT_MD)):/app/combined_mkdocs.md:ro" \
+		-v "$(CURDIR)/vectorstore_init:/app/vectorstore_init" \
+		laser-ingest python ingest.py combined_mkdocs.md vectorstore_init
+	@echo "laser-init vectorstore built at vectorstore_init/"
+
+# Build all four vectorstores
+ingest-all: ingest-core ingest-measles ingest-generic ingest-init
 	@echo ""
 	@echo "All vectorstores built successfully!"
 
@@ -236,7 +271,14 @@ build-generic:
 		jenner-generic-mcp
 	@echo "laser-generic image built (SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown))."
 
-build-all: build-core build-measles build-generic
+build-init:
+	@echo "Building laser-init Docker image..."
+	docker compose build \
+		--build-arg SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown") \
+		jenner-init-mcp
+	@echo "laser-init image built (SERVER_VERSION=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown))."
+
+build-all: build-core build-measles build-generic build-init
 	@echo "All images built."
 
 # Push images to registry
@@ -260,6 +302,12 @@ push-generic:
 	docker tag jenner-generic-mcp:latest $(REGISTRY)/jenner-generic-mcp:$(TAG)
 	docker push $(REGISTRY)/jenner-generic-mcp:$(TAG)
 	@echo "Pushed $(REGISTRY)/jenner-generic-mcp:$(TAG)"
+
+push-init:
+	@if [ -z "$(TAG)" ]; then echo "ERROR: TAG is required. Usage: make push-init TAG=v0.1.0a"; exit 1; fi
+	docker tag jenner-init-mcp:latest $(REGISTRY)/jenner-init-mcp:$(TAG)
+	docker push $(REGISTRY)/jenner-init-mcp:$(TAG)
+	@echo "Pushed $(REGISTRY)/jenner-init-mcp:$(TAG)"
 
 # Run MCP servers as Docker daemons
 _check-env:
@@ -295,9 +343,18 @@ run-generic: _check-env
 	PORT_GENERIC=$(PORT_GENERIC) docker compose up -d jenner-generic-mcp
 	@echo "jenner-generic-mcp running. Logs: make logs-generic"
 
+run-init: _check-env
+	@if [ ! -d "vectorstore_init" ]; then \
+		echo "ERROR: vectorstore_init/ not found. Run 'make ingest-init' first."; \
+		exit 1; \
+	fi
+	@echo "Starting jenner-init-mcp daemon on port $(PORT_INIT)..."
+	PORT_INIT=$(PORT_INIT) docker compose up -d jenner-init-mcp
+	@echo "jenner-init-mcp running. Logs: make logs-init"
+
 run-all: _check-env
 	@echo "Starting all MCP daemons..."
-	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) PORT_GENERIC=$(PORT_GENERIC) docker compose up -d
+	PORT_CORE=$(PORT_CORE) PORT_MEASLES=$(PORT_MEASLES) PORT_GENERIC=$(PORT_GENERIC) PORT_INIT=$(PORT_INIT) docker compose up -d
 	@echo "All services running."
 
 # Stop containers
@@ -316,6 +373,11 @@ stop-generic:
 	docker compose stop jenner-generic-mcp
 	docker compose rm -f jenner-generic-mcp
 
+stop-init:
+	@echo "Stopping jenner-init-mcp..."
+	docker compose stop jenner-init-mcp
+	docker compose rm -f jenner-init-mcp
+
 stop-all:
 	@echo "Stopping all MCP services..."
 	docker compose down
@@ -333,6 +395,9 @@ logs-measles:
 
 logs-generic:
 	docker compose logs -f jenner-generic-mcp
+
+logs-init:
+	docker compose logs -f jenner-init-mcp
 
 # Run the 20-prompt parallel test suite against an MCP endpoint.
 # Defaults to the local measles server (http://localhost:$(PORT_MEASLES)/mcp).
@@ -447,6 +512,20 @@ test-generic:
 		--parallel "$(PARALLEL)" \
 		$(_PROMPTS_FLAG)
 
+# Init suite is currently a 5-prompt smoke set. No validators yet — the runner
+# just captures generated code + retrieval counts for manual review. Once
+# laser-init microservices are containerized as part of CI, add automated
+# validators mirroring tests/prompt_test_suite_generic/validation/.
+test-init:
+	@echo "Running laser-init smoke suite against jenner-init-mcp (port $(PORT_INIT))"
+	"$(PYTHON)" tests/parallel_test_runner.py \
+		--python "$(PYTHON)" \
+		--server "$(or $(SERVER),http://localhost:$(PORT_INIT)/mcp)" \
+		--suite-dir tests/prompt_test_suite_init \
+		--label "$(LABEL)" \
+		--parallel "$(PARALLEL)" \
+		$(_PROMPTS_FLAG)
+
 # ── Register MCP servers with Claude Code ─────────────────────────────────────
 # Pinned URLs match the table in README.md "Connecting to the deployed services".
 # Re-run kubectl get svc -n laser-ai if you suspect an IP has rotated.
@@ -455,6 +534,7 @@ register-local:
 	claude mcp add jenner-mcp --transport http "http://localhost:$(PORT_CORE)/mcp"
 	claude mcp add jenner-measles-mcp --transport http "http://localhost:$(PORT_MEASLES)/mcp"
 	claude mcp add jenner-generic-mcp --transport http "http://localhost:$(PORT_GENERIC)/mcp"
+	claude mcp add jenner-init-mcp --transport http "http://localhost:$(PORT_INIT)/mcp"
 
 register-beta:
 	@echo "Registering beta-tier MCP servers (AKS) with Claude Code..."
@@ -469,7 +549,7 @@ register-prod:
 # Clean vectorstores
 clean:
 	@echo "Removing vectorstore directories..."
-	rm -rf vectorstore vectorstore_measles vectorstore_generic
+	rm -rf vectorstore vectorstore_measles vectorstore_generic vectorstore_init
 	@echo "Vectorstores removed."
 
 # Clean everything including venv

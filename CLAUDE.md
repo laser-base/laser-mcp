@@ -4,7 +4,7 @@
 
 ## Server Architecture
 
-Three independent RAG MCP servers. Each loads its own FAISS vectorstore, exposes
+Four independent RAG MCP servers. Each loads its own FAISS vectorstore, exposes
 `search` / `generate_code` / `version_info`, and runs on container port 8000.
 
 | Server | Port | Module | Vectorstore | Doc source |
@@ -12,12 +12,19 @@ Three independent RAG MCP servers. Each loads its own FAISS vectorstore, exposes
 | `jenner-mcp` (core) | 9765 | `main.py` | `vectorstore/` | `laser.pdf` |
 | `jenner-measles-mcp` | 9766 | `main_measles.py` | `vectorstore_measles/` | `laser-measles.pdf` |
 | `jenner-generic-mcp` | 9767 | `main_generic.py` | `vectorstore_generic/` | `laser-generic.md` |
+| `jenner-init-mcp` | 9768 | `main_init.py` | `vectorstore_init/` | laser-init `combined_mkdocs.md` |
 
 **laser-generic and laser-measles are distinct projects.** laser-generic code imports
 `laser.generic.*`; it has no `StateTracker` or `ResultsWriter` (those are laser-measles).
 
-Generation model: `gpt-5-mini` (measles + generic), `gpt-4o` (core).
-Review model: `gpt-4o` (all three).
+**laser-init is upstream of both.** It bootstraps spatial modeling by preparing
+geospatial + population + demographic data through five HTTP microservices (gadm,
+geoboundaries, unocha, unwpp, worldpop) and a browser choropleth webapp. Use
+`jenner-init-mcp` for questions about the geodata microservice APIs, the
+`laser-generate` CLI, `laser_config.yaml`, and the webapp UI.
+
+Generation model: `gpt-5-mini` (measles + generic + init), `gpt-4o` (core).
+Review model: `gpt-4o` (all four).
 
 ## Key Commands
 
@@ -29,15 +36,16 @@ uses `cmd.exe` and chokes on the `[ ! -f ]` recipes).
 make ingest-core
 make ingest-measles          # source: laser-measles.pdf
 make ingest-generic          # source: laser-generic.md
+make ingest-init             # source: ../laser-init/dist/combined_mkdocs.md (or INIT_MD=...)
 make ingest-all
 
 # Start / stop servers
-make run-all                 # start all three as Docker daemons
+make run-all                 # start all four as Docker daemons
 make stop-all
 make status                  # docker compose ps
 
 # Register with Claude Code
-make register-local          # adds jenner-mcp, jenner-measles-mcp, jenner-generic-mcp
+make register-local          # adds jenner-mcp, jenner-measles-mcp, jenner-generic-mcp, jenner-init-mcp
 
 # Rebuild a server after changing its main_*.py or vectorstore
 docker compose up -d --build jenner-generic-mcp
@@ -52,6 +60,7 @@ Three suites; shared runner infrastructure.
 | `prompt_test_suite_core` | 20 | jenner-mcp | 9765 |
 | `prompt_test_suite_measles` | 20 | jenner-measles-mcp | 9766 |
 | `prompt_test_suite_generic` | **21** (p01–p21) | jenner-generic-mcp | 9767 |
+| `prompt_test_suite_init` | 5 (smoke) | jenner-init-mcp | 9768 |
 
 ### Running tests (Windows — Git Bash)
 
@@ -112,12 +121,14 @@ laser-mcp/
 ├── main.py                  # jenner-mcp (core)
 ├── main_measles.py          # jenner-measles-mcp
 ├── main_generic.py          # jenner-generic-mcp
+├── main_init.py             # jenner-init-mcp
 ├── ingest.py                # vectorstore ingestion (PDF, HTML, Markdown)
 ├── Dockerfile               # core image
 ├── Dockerfile.measles       # measles image
 ├── Dockerfile.generic       # generic image
+├── Dockerfile.init          # init image
 ├── Dockerfile.ingest        # ingest-only image
-├── docker-compose.yml       # all three services
+├── docker-compose.yml       # all four services
 ├── Makefile                 # all build/run/test/register targets
 ├── requirements.txt         # server dependencies
 ├── laser.pdf                # core LASER documentation
@@ -128,6 +139,7 @@ laser-mcp/
 ├── vectorstore/             # FAISS index for core (generated)
 ├── vectorstore_measles/     # FAISS index for measles (generated)
 ├── vectorstore_generic/     # FAISS index for laser-generic (generated)
+├── vectorstore_init/        # FAISS index for laser-init (generated)
 └── tests/
     ├── parallel_test_runner.py    # recommended runner (concurrent prompts)
     ├── iterative_test_runner.py   # serial runner (used by run_suite.sh)

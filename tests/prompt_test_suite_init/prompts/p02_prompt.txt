@@ -1,0 +1,1 @@
+Write a Python script that (1) fetches admin-level-2 boundaries for Kenya (KEN) from gadm-service, then (2) posts that FeatureCollection to worldpop-service to get per-polygon population counts for year 2020. Print the top 5 most-populous districts. Handle the streamed JSON response correctly.
