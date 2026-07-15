@@ -10,3 +10,6 @@ vectorstore/
 vectorstore_measles/
 vectorstore_generic/
 vectorstore_init/
+
+__pycache__/
+*.pyc

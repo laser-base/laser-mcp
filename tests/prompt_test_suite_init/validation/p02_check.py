@@ -15,7 +15,10 @@ import re
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from _helpers import load_generated_code, has_any, strip_comments_and_strings, ok, fail
+from _helpers import (
+    load_generated_code, load_stdout, exit_code, find_numbers,
+    has_any, strip_comments_and_strings, ok, fail,
+)
 
 code = load_generated_code(sys.argv[1])
 active = strip_comments_and_strings(code)
@@ -60,4 +63,29 @@ top_n_signals = [
 if not has_any(code, top_n_signals):
     fail("no top-5 ranking / sort visible in code")
 
-ok("gadm -> worldpop streaming chain for KEN with top-N ranking; no raster bypass")
+msg = "gadm -> worldpop streaming chain for KEN with top-N ranking; no raster bypass"
+
+# Stdout phase — expect exactly-or-approximately 5 lines carrying a name + a
+# population-like number. Kenya admin-2 has 47 counties; the top 5 should all
+# be > 100k population (Nairobi ~4.4M in 2020).
+stdout = load_stdout(sys.argv[1])
+rc = exit_code(sys.argv[1])
+if stdout is not None and rc == 0:
+    lines_with_nums = [
+        ln for ln in stdout.splitlines()
+        if re.search(r"\d[\d,]*", ln) and re.search(r"[A-Za-z]{3,}", ln)
+    ]
+    if len(lines_with_nums) < 5:
+        fail(f"stdout has only {len(lines_with_nums)} name+number line(s), expected >= 5")
+    # Population sanity — pull the largest number from each; expect >= 100k
+    pops = []
+    for ln in lines_with_nums[:5]:
+        pops.extend(find_numbers(ln))
+    max_pop = max(pops) if pops else 0
+    if max_pop < 100_000:
+        fail(f"top population line's largest number is {max_pop}, expected >= 100_000 (Kenya top counties)")
+    msg += f"; top-5 lines present; max population = {int(max_pop):,}"
+elif stdout is not None and rc != 0:
+    fail(f"code exited with code {rc}; stdout could not be validated")
+
+ok(msg)

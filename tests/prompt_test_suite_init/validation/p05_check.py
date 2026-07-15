@@ -14,7 +14,10 @@ import re
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from _helpers import load_generated_code, has_any, missing, ok, fail
+from _helpers import (
+    load_generated_code, load_stdout, exit_code,
+    has_any, missing, ok, fail,
+)
 
 code = load_generated_code(sys.argv[1])
 
@@ -54,4 +57,35 @@ if not has_any(code, [r"\btry\s*:", r"\.status_code\b", r"raise_for_status\s*\("
 if not has_any(code, [r"\b2020\b"]):
     fail("code does not reference year 2020")
 
-ok("BRA/IND/RUS list + /prewarm/ + timing + error handling + year 2020 all present")
+msg = "BRA/IND/RUS list + /prewarm/ + timing + error handling + year 2020 all present"
+
+# Stdout phase — expect one line per ISO with either a timing or an ERROR.
+stdout = load_stdout(sys.argv[1])
+rc = exit_code(sys.argv[1])
+if stdout is not None and rc == 0:
+    reported = {}
+    for iso in ("BRA", "IND", "RUS"):
+        # Match a line containing the ISO and either a number-like token or "ERROR"
+        pattern = re.compile(
+            rf"^.*\b{iso}\b.*?(?:(-?\d+(?:\.\d+)?)|ERROR).*$",
+            re.MULTILINE | re.IGNORECASE,
+        )
+        m = pattern.search(stdout)
+        if not m:
+            fail(f"stdout has no line reporting ISO {iso!r}")
+        reported[iso] = m.group(1) if m.group(1) is not None else "ERROR"
+
+    # All 3 must be present
+    if set(reported) != {"BRA", "IND", "RUS"}:
+        fail(f"stdout missing report for one of BRA/IND/RUS; got {reported}")
+
+    # Any timings we did capture should be non-negative
+    nums = [float(v) for v in reported.values() if v != "ERROR"]
+    if any(n < 0 for n in nums):
+        fail(f"negative elapsed time reported: {reported}")
+
+    msg += f"; reports = {reported}"
+elif stdout is not None and rc != 0:
+    fail(f"code exited with code {rc}; stdout could not be validated")
+
+ok(msg)

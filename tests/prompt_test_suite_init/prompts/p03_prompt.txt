@@ -1,1 +1,1 @@
-Show me the exact `laser-generate` command-line invocation to build a spatial SIR scenario for India (IND) at admin level 2, year 2020, using GADM boundaries and WorldPop population. Assume the microservices are running on their default localhost ports.
+Show me the exact `laser-generate` command-line invocation to build a spatial SIR scenario for India (IND) at admin level 2, year 2020, using GADM boundaries and WorldPop population. Assume the microservices are the deployed AKS instances: gadm-service at http://48.200.52.126 and worldpop-service at http://4.155.140.158.
