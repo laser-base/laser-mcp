@@ -77,14 +77,33 @@ if stdout is not None and rc == 0:
     ]
     if len(lines_with_nums) < 5:
         fail(f"stdout has only {len(lines_with_nums)} name+number line(s), expected >= 5")
-    # Population sanity — pull the largest number from each; expect >= 100k
+
+    # Kenya admin-2's most populous unit is Nairobi County at ~4.4M in 2020.
+    # A correct top-5 MUST include Nairobi. This is the strongest
+    # ground-truth-anchored assertion available without an oracle: a code path
+    # that misinterprets the worldpop aggregate response (streaming shape,
+    # nodeid/name join, weight vs count confusion, etc.) will surface bogus
+    # top-5 candidates and never surface Nairobi.
+    if not re.search(r"\bNairobi\b", stdout, re.IGNORECASE):
+        # collect what DID appear so the failure message is actionable
+        top_names = []
+        for ln in lines_with_nums[:5]:
+            m = re.search(r"([A-Za-z][A-Za-z \-']+)", ln)
+            if m:
+                top_names.append(m.group(1).strip())
+        fail(f"top-5 does not contain Nairobi (Kenya's most populous admin-2 unit); got {top_names}")
+
+    # Sanity: the largest reported population must clear 1M — Nairobi alone is
+    # ~4.4M, so any real top-5 easily clears this. Sub-county fragments (which
+    # our previous 100k threshold accepted) top out well below 1M.
     pops = []
     for ln in lines_with_nums[:5]:
         pops.extend(find_numbers(ln))
     max_pop = max(pops) if pops else 0
-    if max_pop < 100_000:
-        fail(f"top population line's largest number is {max_pop}, expected >= 100_000 (Kenya top counties)")
-    msg += f"; top-5 lines present; max population = {int(max_pop):,}"
+    if max_pop < 1_000_000:
+        fail(f"top row's largest number is {int(max_pop):,}, expected >= 1,000,000 (Nairobi ~4.4M)")
+
+    msg += f"; top-5 includes Nairobi; max population = {int(max_pop):,}"
 elif stdout is not None and rc != 0:
     fail(f"code exited with code {rc}; stdout could not be validated")
 
