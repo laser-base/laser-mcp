@@ -8,8 +8,31 @@ the laser-init surface area:
 | p01 | gadm-service HTTP API (single-service) | Python | static + stdout |
 | p02 | multi-service composition (gadm -> worldpop), streaming response | Python | static + stdout |
 | p03 | laser-generate CLI invocation | prose + shell | static only |
-| p04 | browser webapp launch + laser_config.yaml URL config | prose + shell | static only |
+| p04 | browser webapp launch + laser_config.yaml URL config | prose + shell (no_execute) | static only |
 | p05 | worldpop-service prewarm endpoint, error handling | Python | static + stdout |
+
+## Prose-only prompts (`.no_execute` marker)
+
+Some prompts (currently just p04) have no runnable answer — launching the
+choropleth webapp requires a human to open `client.html` in a browser after
+the microservices are running. Any Python "script" the MCP produces for
+this kind of question either serves the client and blocks forever, or
+hard-codes paths that don't exist in the per-attempt cwd and exits 1.
+
+The runner treats a prompt as prose-only when a sibling empty sentinel
+file `pNN_prompt.no_execute` exists alongside `pNN_prompt.txt`. For
+prose-only prompts the runner:
+
+1. Calls `generate_code` as usual and writes the response to `pNN_iter*_*.py`.
+2. **Skips** the subprocess execution (no `.out` file, no exit-code gate).
+3. Invokes the validator directly against the `.py` file — validators
+   drop their stdout phase gracefully when no `.out` sibling exists (see
+   `_helpers.load_stdout`, which returns `None`).
+
+Static regex rules in the check remain the only signal, so make them
+strong: enumerate every architectural signal (function name, endpoint,
+config file, flag) a correct answer must mention, and every anti-pattern
+it must not. See "Testing prose responses" below for the rules of thumb.
 
 ## Deployment assumption
 
