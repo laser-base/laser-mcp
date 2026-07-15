@@ -65,15 +65,18 @@ rc = exit_code(sys.argv[1])
 if stdout is not None and rc == 0:
     reported = {}
     for iso in ("BRA", "IND", "RUS"):
-        # Match a line containing the ISO and either a number-like token or "ERROR"
+        # Match a line STARTING with the ISO code followed by ':' — the format
+        # the prompt asks for. This avoids substrings inside error-detail
+        # messages (e.g. "POST /prewarm/RUS?year=2020" would otherwise be
+        # picked up as if 2020 were the elapsed time).
         pattern = re.compile(
-            rf"^.*\b{iso}\b.*?(?:(-?\d+(?:\.\d+)?)|ERROR).*$",
-            re.MULTILINE | re.IGNORECASE,
+            rf"^\s*{iso}\s*:\s*(?:(?P<timing>-?\d+(?:\.\d+)?)\s*s?|(?P<err>ERROR\b))",
+            re.MULTILINE,
         )
         m = pattern.search(stdout)
         if not m:
-            fail(f"stdout has no line reporting ISO {iso!r}")
-        reported[iso] = m.group(1) if m.group(1) is not None else "ERROR"
+            fail(f"stdout has no line starting with '{iso}:'")
+        reported[iso] = m.group("timing") if m.group("timing") is not None else "ERROR"
 
     # All 3 must be present
     if set(reported) != {"BRA", "IND", "RUS"}:

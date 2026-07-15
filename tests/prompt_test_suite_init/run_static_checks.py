@@ -43,8 +43,13 @@ def latest_output_dir() -> Path | None:
 
 
 def latest_attempt_for(label: str, out_dir: Path) -> Path | None:
-    """Find the most recent `<label>_iter*_*.py` file in out_dir."""
-    pattern = re.compile(rf"^{re.escape(label)}_iter\d+_\d+\.py$")
+    """Find the most recent `<label>_iter<N>_<ts>.py` file in out_dir.
+
+    parallel_test_runner uses `%Y%m%d_%H%M%S%f` for the timestamp, which
+    contains an internal underscore, so the stem looks like
+    ``p01_iter1_20260714_204058566556``.
+    """
+    pattern = re.compile(rf"^{re.escape(label)}_iter\d+_[\d_]+\.py$")
     candidates = [p for p in out_dir.iterdir() if p.is_file() and pattern.match(p.name)]
     return max(candidates, key=lambda p: p.stat().st_mtime) if candidates else None
 
