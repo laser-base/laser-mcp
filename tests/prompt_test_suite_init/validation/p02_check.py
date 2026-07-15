@@ -1,6 +1,9 @@
 # category: multi-service-streaming
 """p02: chain gadm-service -> worldpop-service, streamed aggregation.
 
+Fetches KEN admin-level-1 boundaries and aggregates population; the top-5
+counties must contain Nairobi (Kenya's most populous admin-1 unit at ~4.7M).
+
 Static check: the generated code must
   1. reference the country ISO "KEN"
   2. hit BOTH the gadm boundaries endpoint AND the worldpop aggregate endpoint
@@ -66,8 +69,8 @@ if not has_any(code, top_n_signals):
 msg = "gadm -> worldpop streaming chain for KEN with top-N ranking; no raster bypass"
 
 # Stdout phase — expect exactly-or-approximately 5 lines carrying a name + a
-# population-like number. Kenya admin-2 has 47 counties; the top 5 should all
-# be > 100k population (Nairobi ~4.4M in 2020).
+# population-like number. Kenya admin-1 has 47 counties; the top 5 should
+# all be well above 1M (Nairobi ~4.7M in 2020, Mandera ~2.6M).
 stdout = load_stdout(sys.argv[1])
 rc = exit_code(sys.argv[1])
 if stdout is not None and rc == 0:
@@ -78,12 +81,19 @@ if stdout is not None and rc == 0:
     if len(lines_with_nums) < 5:
         fail(f"stdout has only {len(lines_with_nums)} name+number line(s), expected >= 5")
 
-    # Kenya admin-2's most populous unit is Nairobi County at ~4.4M in 2020.
-    # A correct top-5 MUST include Nairobi. This is the strongest
-    # ground-truth-anchored assertion available without an oracle: a code path
-    # that misinterprets the worldpop aggregate response (streaming shape,
+    # Kenya admin-1 (county) has 47 units; Nairobi is #1 by WorldPop
+    # aggregation at ~4.7M in 2020, Mandera #2 at ~2.6M, Nakuru #3 at ~2.3M.
+    # A correct top-5 MUST include Nairobi — this is the strongest
+    # ground-truth-anchored assertion available without an oracle. Code paths
+    # that misinterpret the worldpop aggregate response (streaming shape,
     # nodeid/name join, weight vs count confusion, etc.) will surface bogus
     # top-5 candidates and never surface Nairobi.
+    #
+    # Note: this test was originally written at admin-2 with the same Nairobi
+    # anchor, but Nairobi is admin-1 in GADM — there is no admin-2 unit named
+    # "Nairobi" (it's split into 17 sub-counties like Embakasi East, Dagoretti
+    # South, etc.), and the actual admin-2 top-5 is Mandera's geographically
+    # huge rural sub-counties. Admin-1 is the correct level for this anchor.
     if not re.search(r"\bNairobi\b", stdout, re.IGNORECASE):
         # collect what DID appear so the failure message is actionable
         top_names = []
@@ -91,17 +101,16 @@ if stdout is not None and rc == 0:
             m = re.search(r"([A-Za-z][A-Za-z \-']+)", ln)
             if m:
                 top_names.append(m.group(1).strip())
-        fail(f"top-5 does not contain Nairobi (Kenya's most populous admin-2 unit); got {top_names}")
+        fail(f"top-5 does not contain Nairobi (Kenya's most populous admin-1 county); got {top_names}")
 
     # Sanity: the largest reported population must clear 1M — Nairobi alone is
-    # ~4.4M, so any real top-5 easily clears this. Sub-county fragments (which
-    # our previous 100k threshold accepted) top out well below 1M.
+    # ~4.7M, so any real top-5 easily clears this.
     pops = []
     for ln in lines_with_nums[:5]:
         pops.extend(find_numbers(ln))
     max_pop = max(pops) if pops else 0
     if max_pop < 1_000_000:
-        fail(f"top row's largest number is {int(max_pop):,}, expected >= 1,000,000 (Nairobi ~4.4M)")
+        fail(f"top row's largest number is {int(max_pop):,}, expected >= 1,000,000 (Nairobi ~4.7M)")
 
     msg += f"; top-5 includes Nairobi; max population = {int(max_pop):,}"
 elif stdout is not None and rc != 0:

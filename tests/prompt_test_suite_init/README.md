@@ -113,7 +113,8 @@ Fires when a `.out` file exists AND the recorded exit code is 0.
 - **p01**: Nigeria admin-1 has 37 states in current GADM. Assert a number
   in [20, 60] appears in stdout (window covers historical revisions).
 - **p02**: Assert >=5 lines containing both a name (letters) and a number.
-  Top-line's max number must be >=100,000 (Nairobi is ~4.4M in 2020).
+  Top-5 must include Nairobi (Kenya's most populous admin-1 county at ~4.7M
+  in 2020) and the max reported population must clear 1M.
 - **p05**: Assert one line per ISO (BRA, IND, RUS) with either a numeric
   timing OR an ERROR marker; all three isos must be reported.
 
