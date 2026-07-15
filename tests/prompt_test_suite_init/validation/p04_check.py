@@ -23,10 +23,10 @@ if not has_any(code, [r"client\.html"]):
 if not has_any(code, [r"\bdocker\b"]):
     fail("no `docker` command referenced (needed to start the microservices)")
 
-if not has_any(code, [r"gadm[-_ ]?service", r"gadm"]):
+if not has_any(code, [r"gadm[-_ ]?service"]):
     fail("gadm-service not mentioned")
 
-if not has_any(code, [r"worldpop[-_ ]?service", r"worldpop"]):
+if not has_any(code, [r"worldpop[-_ ]?service"]):
     fail("worldpop-service not mentioned")
 
 if not has_any(code, [r"laser_config\.yaml"]):
