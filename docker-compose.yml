@@ -40,3 +40,17 @@ services:
     restart: unless-stopped
     volumes:
       - ./vectorstore_generic:/app/vectorstore_generic
+
+  jenner-init-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.init
+    image: jenner-init-mcp:latest
+    container_name: jenner-init-mcp
+    ports:
+        - "${PORT_INIT:-9768}:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+    volumes:
+      - ./vectorstore_init:/app/vectorstore_init

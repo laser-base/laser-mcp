@@ -1,0 +1,1 @@
+Write a Python script that fetches administrative boundaries (admin level 1) for Nigeria (ISO NGA) from the running gadm-service microservice at http://48.200.52.126 and prints the number of features returned. Use the microservice HTTP API — do not download GADM shapefiles directly.

@@ -360,14 +360,17 @@ async def run_subprocess(python: str, code_path: Path, cwd: Path):
                 pass
 
 
-async def validate(label: str, out_path: Path, python: str, validation_dir: Path):
+async def validate(label: str, arg_path: Path, python: str, validation_dir: Path):
+    # `arg_path` is normally the `.out` produced by executing the generated
+    # script; for no-execute (prose-only) prompts it is the generated `.py`
+    # itself — validators accept either (see prompt_test_suite_init/_helpers.py).
     check = validation_dir / f"{label}_check.py"
     if not check.exists():
         return True, "NO_CHECK"
-    if not out_path.exists():
-        return False, "WRONG: .out file missing"
+    if not arg_path.exists():
+        return False, "WRONG: validator input file missing"
     proc = await asyncio.create_subprocess_exec(
-        python, str(check), str(out_path),
+        python, str(check), str(arg_path),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -377,7 +380,8 @@ async def validate(label: str, out_path: Path, python: str, validation_dir: Path
 
 
 async def one_attempt(session, prompt, out_dir, python, label, attempt,
-                      validation_dir, subproc_sem, display=None):
+                      validation_dir, subproc_sem, display=None,
+                      no_execute=False):
     # mcp_sem is held by the caller (run_prompt_iteratively) for the whole
     # prompt lifecycle, so --parallel actually caps end-to-end prompts in
     # flight rather than just concurrent generate_code calls.
@@ -405,6 +409,20 @@ async def one_attempt(session, prompt, out_dir, python, label, attempt,
     # subproc-cap > 1 race on writes to shared filenames in out_dir.
     attempt_cwd = out_dir / stem
     attempt_cwd.mkdir(parents=True, exist_ok=True)
+
+    if no_execute:
+        # Prose-only prompt: the correct answer is instructions, not code.
+        # Skip subprocess (no .out file). Validate directly against the .py.
+        stdout, stderr, returncode = "", "", 0
+        error_type = "NO_EXECUTE"
+        async with subproc_sem:
+            validated_pass, validation_msg = await validate(label, code_path, python, validation_dir)
+        if not validated_pass:
+            error_type = f"WRONG: {validation_msg}"
+        return {"attempt": attempt, "code_path": code_path, "out_path": None,
+                "returncode": returncode, "stderr": stderr, "stdout": stdout,
+                "error_type": error_type, "validated_pass": validated_pass,
+                "validation_msg": validation_msg}
 
     async with subproc_sem:
         stdout, stderr, returncode = await run_subprocess(python, code_path, attempt_cwd)
@@ -440,7 +458,7 @@ async def one_attempt(session, prompt, out_dir, python, label, attempt,
 
 async def run_prompt_iteratively(session, label, original_prompt, out_dir, python,
                                  max_iter, validation_dir, subproc_sem, mcp_sem,
-                                 display=None):
+                                 display=None, no_execute=False):
     # Hold mcp_sem for the entire prompt (all retry attempts + validations).
     # --parallel caps end-to-end prompts in flight, not just concurrent MCP
     # calls. With --parallel 1 only one prompt is in any state of execution
@@ -454,7 +472,8 @@ async def run_prompt_iteratively(session, label, original_prompt, out_dir, pytho
 
         for attempt in range(1, max_iter + 1):
             rec = await one_attempt(session, prompt, out_dir, python, label, attempt,
-                                    validation_dir, subproc_sem, display=display)
+                                    validation_dir, subproc_sem, display=display,
+                                    no_execute=no_execute)
             attempts.append(rec)
             if rec["validated_pass"]:
                 if display:
@@ -500,7 +519,12 @@ async def main_async(args):
             continue
         p = prompts_dir / f"{label}_prompt.txt"
         if p.exists():
-            prompt_labels.append((label, p.read_text().strip()))
+            # Sibling marker `pNN_prompt.no_execute` (empty sentinel) marks a
+            # prose-only prompt: skip execution and validate the generated .py
+            # file text directly. Use for "how do I …" questions whose correct
+            # answer is instructions rather than runnable code.
+            no_execute = (prompts_dir / f"{label}_prompt.no_execute").exists()
+            prompt_labels.append((label, p.read_text().strip(), no_execute))
 
     # Fail fast on typos in --prompts. A request like --prompts p01,p99 used to
     # silently run only p01 and exit 0 if it passed — masking the p99 typo
@@ -508,7 +532,7 @@ async def main_async(args):
     # doesn't map to a known prompt file (or that's outside p01..pNN range).
     if requested:
         valid_range = {f"p{i:02d}" for i in range(1, N_PROMPTS + 1)}
-        found = {label for label, _ in prompt_labels}
+        found = {row[0] for row in prompt_labels}
         unknown = requested - valid_range
         missing_files = requested - found - unknown
         if unknown or missing_files:
@@ -552,7 +576,7 @@ async def main_async(args):
 
     with display:
         if isinstance(display, LiveDisplay):
-            display.register_prompts([label for label, _ in prompt_labels])
+            display.register_prompts([row[0] for row in prompt_labels])
 
         async with streamablehttp_client(args.server) as (read, write, _):
             async with ClientSession(read, write) as session:
@@ -600,8 +624,8 @@ async def main_async(args):
 
                 tasks = [run_prompt_iteratively(session, label, prompt, out_dir, args.python,
                                                 args.max_iter, validation_dir, subproc_sem, mcp_sem,
-                                                display=display)
-                         for label, prompt in prompt_labels]
+                                                display=display, no_execute=no_execute)
+                         for label, prompt, no_execute in prompt_labels]
                 results = await asyncio.gather(*tasks)
 
     wallclock = time.time() - t_suite

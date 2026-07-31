@@ -1,0 +1,1 @@
+How do I launch the browser choropleth webapp for interactive exploration of a country's population data? Give me the shell commands to start gadm-service and worldpop-service via Docker, serve the client.html locally, and open it in a browser. Explain briefly how the two microservice URLs get configured.

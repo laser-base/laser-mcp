@@ -1,0 +1,1 @@
+Write a Python script that pre-warms the worldpop-service (at http://4.155.140.158) cache for three large countries (BRA, IND, RUS) at year 2020 before doing any aggregation. Use the appropriate microservice endpoint. For each country, print a single line in the format `<ISO>: <elapsed>s` (or `<ISO>: ERROR <message>` if a request fails).
