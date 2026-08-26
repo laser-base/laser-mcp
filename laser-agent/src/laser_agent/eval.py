@@ -26,6 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 from laser_agent.graph.workflow import run_agent
+from laser_agent.retrieval.debug import build_retrieval_debug
 from laser_agent.validation.prompt_suite import PromptCase, discover_cases, validate_out_file
 
 SUBPROC_TIMEOUT_S = 180
@@ -88,6 +89,10 @@ def evaluate_case(case: PromptCase, out_dir: Path, python: str, max_attempts: in
         attempt_cwd = out_dir / stem
         attempt_cwd.mkdir(parents=True, exist_ok=True)
         code_path.write_text(code, encoding="utf-8")
+        # Retrieval-debug report: what context reached the model this attempt (M1 acceptance).
+        (out_dir / f"{stem}.retrieval.json").write_text(
+            json.dumps(build_retrieval_debug(state), indent=2), encoding="utf-8"
+        )
 
         if not code:
             history.append({"attempt": attempt, "rc": None, "passed": False, "msg": f"no code (task_type={state.task_type})"})

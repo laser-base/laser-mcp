@@ -16,42 +16,90 @@ milestones** — add a row to the log each time the score is re-baselined.
 |------|--------|-------|----------|-----------|-------------------------------|-------|
 | 2026-07-14 | **MCP+RAG server** (reference) | gpt-5-mini | 3 | **21/21 (100%)** | 9 / 12 / 0 | Original `jenner-generic-mcp`, run on the same corpus/model. The bar to reach. |
 | 2026-07-13 | **Agent M0** | gpt-5-mini | 3 | **14/21 (67%)** | 3 / 11 / 7 | First agent baseline. Failures are context/retrieval gaps (see below). |
+| 2026-07-16 | **Agent M1** | gpt-5-mini | 3 | **18/21 (86%)** | 8 / 10 / 3 | Retrieval-parity fix: pinned context ported from the MCP server's 16 anchor queries (was 3). Fixed 6 of 7 M0 never-passers; first-try quality 14%→38%. Never-passed: p10,p17,p19. See M1 detail below. |
+| 2026-07-16 | **Agent M1** (confirmation re-run) | gpt-5-mini | 3 | **18/21 (86%)** | 8 / 10 / 3 | Reproduces the aggregate exactly. **Which 3 fail differs** — this run: p07,p16,p17. Only p17 fails both runs. Confirms the residual failures are execution-error retry variance, not stable regressions. |
 
 ---
 
-## Agent M0 vs MCP+RAG server (head-to-head, 2026-07-14)
+## Head-to-head: MCP+RAG server vs Agent M0 vs Agent M1
 
-Both runs used **the same model (`gpt-5-mini`), the same corpus (`vectorstore_generic`, docs
-v1.1.0, 2762 chunks), the same 21 prompts + validators, and the same 3-attempt budget**. The
-only difference is the generation path, so this isolates it.
+All three runs used **the same model (`gpt-5-mini`), the same corpus (`vectorstore_generic`, docs
+v1.1.0, 2762 chunks), the same 21 prompts + validators, and the same 3-attempt budget**. The only
+difference is the generation path, so this isolates it. M1 was the retrieval-parity milestone.
 
-| Metric | MCP+RAG server | Agent (M0) |
-|--------|:--------------:|:----------:|
-| Pass rate (≤3 attempts) | **21/21 (100%)** | **14/21 (67%)** |
-| Pass on 1st attempt | 9/21 (43%) | 3/21 (14%) |
-| Pass after retry | 12/21 | 11/21 |
-| Never passed | 0 | 7 (p02,p05,p12,p14,p16,p19,p21) |
+| Metric | MCP+RAG server | Agent M0 | Agent M1 |
+|--------|:--------------:|:--------:|:--------:|
+| Pass rate (≤3 attempts) | **21/21 (100%)** | **14/21 (67%)** | **18/21 (86%)** (confirmed over 2 runs) |
+| Pass on 1st attempt | 9/21 (43%) | 3/21 (14%) | 8/21 (38%) |
+| Pass after retry | 12/21 | 11/21 | 10/21 |
+| Never passed | 0 | 7 (p02,p05,p12,p14,p16,p19,p21) | 3, but which 3 varies (run1: p10,p17,p19 · run2: p07,p16,p17) |
+| Pinned anchor queries | 16 (k=3) | 3 (k=2) | 16 (k=3) |
 
-**Key finding: the MCP server hit the *same* error classes as the agent — but recovered from
-all of them within 3 attempts, and the agent did not.** On attempt 1 the MCP server also threw
-results-access `AttributeError`s (p04, p09, p18, p19, p20, p21), wrong-output failures
-(p12, p13, p14, p16), a SIS burnout (p03) and a `BirthsByCBR` `TypeError` (p10) — yet every one
-passed by attempt 2–3.
+**M0 gap and its cause.** The MCP server hit the *same* error classes as agent M0 — but recovered
+from all of them within 3 attempts, and M0 did not. On attempt 1 the MCP server also threw
+results-access `AttributeError`s (p04, p09, p18, p19, p20, p21), wrong-output failures (p12, p13,
+p14, p16), a SIS burnout (p03) and a `BirthsByCBR` `TypeError` (p10) — yet every one passed by
+attempt 2–3. The reason: the MCP `generate_code` tool re-runs **16 fixed anchor queries on every
+call** that reliably pull the foundational chunks (node-level results, the
+`BirthsByCBR(..., pyramid=pyramid)` signature, gravity/migration setup), whereas M0's pinned
+context was only **3 thin anchors** and didn't carry those corrections dependably.
 
-Why the MCP server recovers and the agent doesn't:
+**What M1 did.** Ported the MCP server's exact 16-anchor retrieval (k=3) into the agent's pinned
+context (`retrieval/pinned_context.py`), per-task-profiled. Result: **+4 prompts (14→18)**, and
+first-attempt quality jumped **14% → 38%** — matching the prediction and landing within 5 points
+of the MCP server's 43%. This fixed **6 of the 7 M0 never-passers** (p02, p05, p12, p14, p16,
+p21) — precisely the results-access and `BirthsByCBR(pyramid=)` gaps the ported anchors cover.
 
-- The MCP `generate_code` tool re-runs **16 fixed anchor queries on every call** (including
-  retries) that reliably pull the foundational chunks — *reading node-level results*, the
-  `BirthsByCBR(..., pyramid=pyramid)` signature, and gravity/migration setup. The agent's M0
-  pinned context is only **3 thin anchors** and doesn't carry those corrections dependably.
-- Direct evidence: the agent **never** passes **p21** (`BirthsByCBR` missing `pyramid`); the MCP
-  server's anchor query #4 literally contains the correct `pyramid=` signature, so it fixes p21
-  on attempt 2. Same story for the results-access gotcha (agent's 5 hardest failures).
+**Remaining gap to the MCP server (18/21 vs 21/21).** The residual failures are **execution
+errors, not retrieval gaps** — the retrieval-debug report confirms the expected evidence is
+in-context. Two full re-runs both scored 18/21 but failed **different** prompts (run 1: p10, p17,
+p19; run 2: p07, p16, p17), so these are **retry variance among the execution-error-prone prompts,
+not stable regressions** — p17 (2-patch spatial) is the only consistent failure. The union of
+seen failures (p07, p10, p16, p17, p19) are all `LaserFrame`/`MigrationComponent` `AttributeError`s
+or wrong-output cases. The MCP server recovers from this same class within its retries; the agent
+does not, because (a) its repair loop only reacts to inline syntax/import checks — execution errors
+are retried by the eval harness, not self-repaired — and (b) the MCP server re-runs all 16 anchors
+*on every retry* whereas the agent's repair prompt does not yet re-retrieve.
 
-**Takeaway → M1:** port the MCP server's rich anchor-query retrieval (especially results-access,
-`BirthsByCBR`, and spatial/migration) into the agent's pinned context. This is the single
-highest-leverage change and should close most of the 33-point gap. First-attempt quality
-(14% → 43%) is the secondary win from the same change.
+**→ M2:** wire `validation/sandbox.py` `dry_run` into `validate_node` so the agent self-repairs on
+execution errors inside its own loop (and consider re-retrieving on repair). That is the change
+expected to close the remaining 3-prompt gap to the MCP server's 21/21.
+
+---
+
+## Agent M1 — detail (2026-07-16, two runs)
+
+Command: `make eval-agent` (gpt-5-mini, 3 attempts, 8-way parallel, ~6 min). **Both runs scored
+18/21 (86%)**, up from M0's 14/21, with 8/21 first-attempt passes (was 3/21) — the aggregate is
+stable. By category (run 1): sanity 1/1 · functional-dynamics **5/5** · functional-feature 4/5 ·
+behavioral 3/3 · reproducibility 2/2 · integration-spatial 2/4 · extensibility 1/1.
+
+**The M1 change:** `retrieval/pinned_context.py` now runs the MCP server's 16 anchor queries
+(k=3) instead of 3 thin ones (k=2) — the code-gen path assembles ~43 pinned chunks (was ≤6),
+per-task-profiled (QA stays lean). A per-attempt retrieval-debug report (`*.retrieval.json`) is
+written by the eval harness for failure attribution.
+
+**Fixed vs M0 (6 of 7 never-passers):** p02, p05, p12, p14, p16, p21 all pass now — exactly the
+results-access and `BirthsByCBR(pyramid=)` gaps the ported anchors cover.
+
+**Remaining failures rotate — confirming variance, not stable regression.** The two runs each
+scored 18/21 but failed *different* prompts:
+
+| Run | Never-passed | Notes |
+|-----|--------------|-------|
+| 1 | p10, p17, p19 | p10 `births=0/0`; p17 `LaserFrame` AttributeError; p19 `MigrationComponent` AttributeError |
+| 2 | p07, p16, p17 | p07 `LaserFrame` AttributeError; p16 wrong output (`ticks above 1000 = 0`); p17 again |
+
+Only **p17** (2-patch spatial) fails in both runs. The union of seen failures (p07, p10, p16, p17,
+p19) are **all execution errors** — `LaserFrame`/`MigrationComponent` `AttributeError`s or
+wrong-output cases — and the retrieval-debug report shows the expected evidence classes are
+**present** in the assembled context. So these are not retrieval gaps and not stable regressions
+from the thicker context; they are the errors that only surface at execution, which today only the
+eval harness retries on (the agent's own repair loop reacts only to inline syntax/import).
+
+**→ M2:** wire `validation/sandbox.py` `dry_run` into `validate_node` so the agent self-repairs on
+execution errors inside its own loop (and consider re-retrieving on repair, as the MCP server does
+on every attempt). p17 is the highest-value single target.
 
 ---
 

@@ -36,3 +36,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 laser_agent = ["py.typed"]
+# Skill rubrics/prompts are loaded at runtime (skills/*/checks.py), so ship them in the wheel.
+"laser_agent.skills.code_quality" = ["*.md"]
+"laser_agent.skills.documentation" = ["*.md"]

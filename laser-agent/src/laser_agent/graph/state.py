@@ -11,6 +11,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from laser_agent.schemas.artifacts import GeneratedArtifact
+from laser_agent.schemas.skills import SkillResult
 from laser_agent.schemas.sources import RetrievedSource
 from laser_agent.schemas.validation import ValidationResult
 
@@ -38,6 +39,19 @@ class LaserAgentState(BaseModel):
     # --- validation / repair ---
     validation_results: list[ValidationResult] = Field(default_factory=list)
     retry_count: int = 0
+
+    # --- capability routing / skills (plan §6.3) ---
+    # Which capability branches this request should run (beyond the core RAG path). Placeholder
+    # capabilities (code quality, documentation, model building, calibration) are M1 scaffolding;
+    # the default route reproduces the M0 thin path.
+    capability_route: list[str] = Field(default_factory=list)
+    skill_results: list[SkillResult] = Field(default_factory=list)
+    code_quality_report: Optional[dict] = None
+    documentation_report: Optional[dict] = None
+    calibration_report: Optional[dict] = None
+    # Inspectable, high-level "what/why" trace — NOT hidden chain-of-thought (plan §10.3).
+    decision_trace: list[str] = Field(default_factory=list)
+    artifact_manifest: Optional[dict] = None
 
     # --- assembly / output ---
     citations: list[RetrievedSource] = Field(default_factory=list)

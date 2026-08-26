@@ -15,7 +15,9 @@ from laser_agent.graph.state import LaserAgentState, TaskType
 from laser_agent.providers.llm import Message, get_llm_provider
 from laser_agent.retrieval.pinned_context import get_pinned_context
 from laser_agent.retrieval.search import get_retrieval_service
+from laser_agent.schemas.skills import SkillInput
 from laser_agent.schemas.sources import RetrievedSource
+from laser_agent.skills.registry import get_skill
 from laser_agent.validation.validators import validate_code
 
 _CODE_VERBS = ("build", "create", "write", "generate", "simulate", "run", "implement", "add", "make")
@@ -72,7 +74,7 @@ def retrieve_node(state: LaserAgentState) -> dict:
             ]
         }
 
-    pinned = get_pinned_context(service)
+    pinned = get_pinned_context(service, task_type=state.task_type)
     retrieved = service.search(state.user_request)
     # Citations = everything we actually put in front of the model, deduped by source_id.
     seen: set[str] = set()
@@ -198,14 +200,84 @@ def finalize_node(state: LaserAgentState) -> dict:
     return {"final_response": "\n".join(parts)}
 
 
+# --- capability routing + placeholder skills (plan §6.3, §7, §13.3) ----------
+# M1 lands the extension points as real graph nodes without changing behavior: the default
+# capability_route is empty, so the router sends every request straight to finalize — the exact
+# M0 thin path (retrieve→generate→validate→[repair]→finalize). Future milestones populate
+# capability_route (e.g. code_quality, documentation) and these nodes run their skills.
+
+def capability_router_node(state: LaserAgentState) -> dict:
+    """Decide which capability branches run beyond the core RAG path.
+
+    M1: no capabilities are auto-selected — we respect any route a caller/test pre-set, else
+    stay on the core path. The decision is recorded as an inspectable trace entry (not hidden
+    reasoning — plan §10.3)."""
+    route = list(state.capability_route)
+    note = ", ".join(route) if route else "core only (no extra capabilities)"
+    return {"decision_trace": [*state.decision_trace, f"capability_router: {note}"]}
+
+
+def _run_capability(state: LaserAgentState, capability: str, report_field: str | None = None) -> dict:
+    """Run one registered capability skill if it's on the route; otherwise no-op.
+
+    Writes a ``SkillResult`` + a decision-trace entry, and optionally mirrors the result into a
+    dedicated report field. Placeholders return ``not_run`` honestly."""
+    if capability not in state.capability_route:
+        return {}
+    skill = get_skill(capability)
+    if skill is None:
+        return {"decision_trace": [*state.decision_trace, f"{capability}: no skill registered (skipped)"]}
+    result = skill.run(
+        SkillInput(
+            user_request=state.user_request,
+            task_type=state.task_type,
+            files=state.generated_files,
+            sources=state.all_context(),
+            validation_results=state.validation_results,
+        )
+    )
+    updates: dict = {
+        "skill_results": [*state.skill_results, result],
+        "decision_trace": [*state.decision_trace, f"{capability}: {result.status} — {result.summary}"],
+    }
+    if report_field:
+        updates[report_field] = result.model_dump()
+    return updates
+
+
+def code_quality_evaluator_node(state: LaserAgentState) -> dict:
+    return _run_capability(state, "code_quality", "code_quality_report")
+
+
+def documentation_generator_node(state: LaserAgentState) -> dict:
+    return _run_capability(state, "documentation", "documentation_report")
+
+
+def documentation_quality_node(state: LaserAgentState) -> dict:
+    return _run_capability(state, "documentation_quality")
+
+
+def model_builder_node(state: LaserAgentState) -> dict:
+    return _run_capability(state, "model_builder")
+
+
+def calibration_router_node(state: LaserAgentState) -> dict:
+    return _run_capability(state, "calibration", "calibration_report")
+
+
 # --- routing -----------------------------------------------------------------
 
 def route_after_generate(state: LaserAgentState) -> str:
-    return "validate" if state.task_type in ("code_snippet", "model_project") else "finalize"
+    return "validate" if state.task_type in ("code_snippet", "model_project") else "capabilities"
 
 
 def route_after_validate(state: LaserAgentState) -> str:
     failed = any(r.status == "failed" for r in state.validation_results)
     if failed and state.retry_count < get_settings().max_repair_retries:
         return "repair"
-    return "finalize"
+    return "capabilities"
+
+
+def route_after_router(state: LaserAgentState) -> str:
+    """Empty route → straight to finalize (M0 thin path). Otherwise run the capability chain."""
+    return "capabilities" if state.capability_route else "finalize"
